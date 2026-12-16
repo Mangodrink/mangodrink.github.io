@@ -17,7 +17,7 @@ import {
   DOOM_VOLATILE_EARTH_NPC_ID,
 } from '../../../npcs/doom/actors';
 import type { Coordinate } from '../../../types/simulation';
-import { doomFloorTiles, isCoveredByRock, tileKey } from '../arena';
+import { doomFloorTiles, doomSprayTiles, isCoveredByRock, tileKey } from '../arena';
 import { doomCameraShake } from '../cameraShake';
 import {
   DOOM_ACID_MAX_HIT,
@@ -57,6 +57,7 @@ import {
   toShield,
   toT0,
 } from './doomTestKit';
+import { DOOM_OBSERVED as SEEN } from './fixtures/doomObservations';
 
 restoreArenaAfterEach();
 
@@ -199,6 +200,75 @@ describe('when his hits land (RSP)', () => {
 });
 
 describe('acid blood (RSP)', () => {
+  it('sprays four tiles a hit as a chain: the first just outside his edge, each next around the tile one further out', () => {
+    const STEP = { north: [0, 1], east: [1, 0], south: [0, -1], west: [-1, 0] } as const;
+    const sides = new Set<string>();
+    let sprays = 0;
+    const offsets = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      const [sx, sy] = STEP[run.state().acidDirection!];
+      sides.add(run.state().acidDirection!);
+      let previous = run.step([attack()]);
+      for (let tick = 0; tick < 60; tick++) {
+        const row = run.step(previous.playerShot ? [] : [attack()]);
+        previous = row;
+        if (row.phase !== 'normal' || row.rocks > 0) break;
+        const landed = projectilesOf(run)
+          .filter((cue) => cue.spotAnimId === DOOM_SPOTANIMS.acidProjectile)
+          .map((cue) => (cue.target as { position: Coordinate }).position);
+        if (landed.length === 0) continue;
+        // One damage instance a tick here: one arrow, no thrall.
+        expect(landed).toHaveLength(SEEN.acidTilesPerSpray);
+        const centre = centreOf(row);
+        expect(landed[0]).toEqual([
+          centre[0] + sx * SEEN.acidAnchorFromCentre,
+          centre[1] + sy * SEEN.acidAnchorFromCentre,
+        ]);
+        for (let index = 1; index < landed.length; index++) {
+          const dx = landed[index]![0] - (landed[index - 1]![0] + sx);
+          const dy = landed[index]![1] - (landed[index - 1]![1] + sy);
+          expect(Math.max(Math.abs(dx), Math.abs(dy)), `seed ${seed} tick ${row.engineTick}`).toBeLessThanOrEqual(
+            SEEN.acidChainReach,
+          );
+          expect(dx !== 0 || dy !== 0).toBe(true);
+          // Turned so that the second number is outward, whatever the side.
+          offsets.add(sx !== 0 ? `${dy * sx},${dx * sx}` : `${dx * sy},${dy * sy}`);
+        }
+        sprays += 1;
+      }
+    }
+    expect(sprays).toBeGreaterThan(60);
+    expect(sides.size).toBe(4);
+    // Every one of the 24 tiles round the next tile out is drawn, given enough sprays.
+    expect(offsets.size).toBe((2 * SEEN.acidChainReach + 1) ** 2 - 1);
+  });
+
+  it('draws a spray past a wall or a rock from the tiles left open, and lands nothing where none is', () => {
+    const floorTiles = new Set(doomFloorTiles());
+    // A rock stands at (30, 48).
+    const open = (x: number, y: number) => floorTiles.has(tileKey(x, y)) && !(x === 30 && y === 48);
+    let turn = 0;
+    const cycle = () => (turn++ % 97) / 97;
+    for (let draw = 0; draw < 97; draw++) {
+      // Against the arena's north edge, facing north: his first tile is off the floor, so nothing lands on it,
+      // and the chain goes on from it along the floor's last rows.
+      const edge = doomSprayTiles([29, 45], [0, 1], 4, cycle, open);
+      expect(edge).toHaveLength(3);
+      // Three rows lower the first tile is on the floor, and the later draws stay on it and off the rock.
+      const inside = doomSprayTiles([29, 42], [0, 1], 4, cycle, open);
+      expect(inside).toHaveLength(4);
+      expect(inside[0]).toEqual([31, 47]);
+      for (const [x, y] of [...edge, ...inside]) expect(open(x, y), `${x},${y}`).toBe(true);
+    }
+    // A later landing may fall back on the tile before it; with no open tile in reach the spray ends.
+    expect(doomSprayTiles([29, 42], [0, 1], 4, cycle, (x, y) => x === 31 && y === 47)).toEqual(
+      Array.from({ length: 4 }, () => [31, 47]),
+    );
+    expect(doomSprayTiles([29, 42], [0, 1], 4, cycle, () => false)).toEqual([]);
+  });
+
   it('lands the tick after the hit that sprayed it, from blood projectiles that splash where they fall', () => {
     const run = startDoomRun({ seed: 3, mechanics: QUIET });
     toT0(run);

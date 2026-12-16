@@ -150,7 +150,9 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // where his centre stops outlasts the run. 1 plays back only.
   // 3: a run opens on the acid delves 6 and 7 left (the Starting acid setup, on by default). 1 and 2, recorded on
   // a clean floor, play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 3 },
+  // 4: a spray's acid lands as the packets have it, a chain out from his edge, so his rolls fall differently.
+  // 1 to 3 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 4 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

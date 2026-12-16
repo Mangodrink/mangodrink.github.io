@@ -80,4 +80,10 @@ export const DOOM_OBSERVED = {
   removedAfterKill: 7,
   /** RSP-3343: the Doom added three ticks after the delve opens. */
   appearAfterLanding: 3,
+  /** RSP, delve 8 and deeper: blood projectiles a damage instance, 527 of 527 sprays. */
+  acidTilesPerSpray: 4,
+  /** RSP, delves 3 to 8 and deeper: a spray's first projectile lands this far from his centre, on the delve's side, 1,999 of 1,999. */
+  acidAnchorFromCentre: 3,
+  /** RSP: each later one lands within this many tiles of the tile one further out than the last, never on it, 4,129 of 4,129. */
+  acidChainReach: 2,
 } as const;

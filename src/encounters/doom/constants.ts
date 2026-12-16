@@ -104,10 +104,8 @@ export interface DoomDelveConfig {
   readonly beamDamage: number;
   /** Ticks the Doom's next attack is delayed after a melee punish (W-S: 6 on delves 7 and 8). */
   readonly punishDelayTicks: number;
-  /** Tiles one damage instance sprays (simulator policy 6, fitted to BL-A; W-S: 4 at delve 8). */
-  readonly acidTiles: readonly [number, number];
-  /** How far past the Doom's edge the spray reaches (BL-A, BL-B offsets; W-S: "increases" at delve 6). */
-  readonly acidRange: number;
+  /** Tiles one damage instance sprays (W-S: 4 at delve 8; RSP: 4 projectiles a spray, 527 of 527 at delve 8 and deeper). */
+  readonly acidTiles: number;
   /** Larvae per spawn outside the shield phase (W-S: a giant at 8). */
   readonly larvaePerSpawn: 1 | 2;
   /** Burrow runs (W-S: three from delve 6). */
@@ -134,8 +132,7 @@ export const DOOM_DELVE_8: DoomDelveConfig = {
   shockwaves: 5,
   beamDamage: 99,
   punishDelayTicks: 6,
-  acidTiles: [4, 4],
-  acidRange: 7,
+  acidTiles: 4,
   larvaePerSpawn: 1,
   dashes: 3,
   dashSpeed: 8,
@@ -285,6 +282,14 @@ export const DOOM_ACID_MAX_HIT = 7;
  */
 export const DOOM_ACID_LAND_TICKS = 1;
 export const DOOM_ACID_PROJECTILE = { baseCycles: 15, cyclesPerTile: 3, startHeight: 100, endHeight: 0 } as const;
+/**
+ * Where a spray's acid lands: a chain. The first lands on the tile `anchorFromCentre` from his centre toward the
+ * delve's side, just outside his edge; each next lands within `reach` tiles of the tile one further out than
+ * the last, never on that tile itself, each of the 24 as likely as another. RSP, delves 3 to 8 and deeper: 1,999
+ * sprays, every first landing on that tile; 4,129 chained landings, none outside the rule, spread evenly
+ * (chi-square 17.2 on 23 degrees of freedom).
+ */
+export const DOOM_ACID_SPRAY = { anchorFromCentre: 3, reach: 2 } as const;
 
 /**
  * The acid a run opens with (simulator policy 23). W-A: acid carries over between delves and the floor is
@@ -297,14 +302,16 @@ export const DOOM_ACID_PROJECTILE = { baseCycles: 15, cyclesPerTile: 3, startHei
  * `awayShare`: the most of a delve's pools laid after he surfaced from his burrow somewhere else. BL: 0 to 15 of
  * a delve's 8 to 28 new pools, 10 delves.
  * `deepDelve`: the delve the "deep" start opens on: delves 6 and 7, then delve 8's rules four times.
+ * `earlierTiles`: the tiles a spray lands on in delves 6 and 7. RSP: 3 projectiles a spray, 444 of 444.
  */
 export const DOOM_STARTING_ACID = {
   earlier: [9, 27],
   deep: [12, 20],
   awayShare: 0.5,
   deepDelve: 12,
-  /** Draws for one pool before it is given up: the spray's reach may already be full, or off the floor. */
-  triesPerPool: 40,
+  earlierTiles: 3,
+  /** Sprays from one place before the pools still wanted are given up: its reach may be full, or off the floor. */
+  spraysPerPlace: 200,
 } as const;
 
 /**

@@ -490,11 +490,15 @@ describe('acid blood', () => {
     run.stepUntil((row) => row.acid >= 4, 60);
     const direction = run.state().acidDirection!;
     const acid = run.visuals().acid;
+    // The tile just outside his edge on the delve's side has acid from his first hit on (RSP: every spray's first).
+    const first = { north: [31, 40], east: [34, 37], south: [31, 34], west: [28, 37] }[direction];
+    expect(acid).toContainEqual(first);
+    // It falls to that side: nothing reaches behind his far edge.
     for (const [x, y] of acid) {
-      if (direction === 'north') expect(y).toBeGreaterThanOrEqual(39);
-      if (direction === 'south') expect(y).toBeLessThanOrEqual(35);
-      if (direction === 'east') expect(x).toBeGreaterThanOrEqual(33);
-      if (direction === 'west') expect(x).toBeLessThanOrEqual(29);
+      if (direction === 'north') expect(y).toBeGreaterThanOrEqual(35);
+      if (direction === 'south') expect(y).toBeLessThanOrEqual(39);
+      if (direction === 'east') expect(x).toBeGreaterThanOrEqual(29);
+      if (direction === 'west') expect(x).toBeLessThanOrEqual(33);
     }
     const outside = acid.find(([x, y]) => x < 29 || x > 33 || y < 35 || y > 39)!;
     expect(outside).toBeDefined();

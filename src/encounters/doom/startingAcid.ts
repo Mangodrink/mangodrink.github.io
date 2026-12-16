@@ -1,6 +1,6 @@
 import { mulberry32 } from '../../core/rng';
 import type { Coordinate } from '../../types/simulation';
-import { doomFloorTiles, doomSpawnTile, doomSprayTile, tileKey } from './arena';
+import { doomFloorTiles, doomSpawnTile, doomSprayTiles, tileKey } from './arena';
 import { DOOM_DELVE_8, DOOM_FLOOR, DOOM_SIZE, DOOM_STARTING_ACID } from './constants';
 import type { DoomStartingAcid } from './controls';
 
@@ -28,15 +28,15 @@ function delvesBehind(level: DoomStartingAcid): readonly (readonly [number, numb
 
 /**
  * The acid a run opens with (simulator policy 23): what the delves behind it left, each laid by the fight's own
- * spray rule (`doomSprayTile`) on one side of him drawn for that delve, most of it from where delve 8 finds him
+ * spray rule (`doomSprayTiles`) on one side of him drawn for that delve, most of it from where delve 8 finds him
  * and the rest from one place he surfaced in. Drawn from the run seed alone, a stream to each delve, so neither
  * the fight's rolls nor what is only drawn depend on it.
  */
 export function doomStartingPools(level: DoomStartingAcid, runSeed: number): DoomStartingPool[] {
   const floor = new Set(doomFloorTiles());
+  const open = (x: number, y: number): boolean => floor.has(tileKey(x, y));
   const taken = new Set<string>();
   const pools: DoomStartingPool[] = [];
-  const reach = DOOM_DELVE_8.acidRange;
 
   delvesBehind(level).forEach(([fewest, most], index) => {
     const random = mulberry32((runSeed ^ Math.imul(index + 1, 0x85ebca6b)) >>> 0);
@@ -48,17 +48,18 @@ export function doomStartingPools(level: DoomStartingAcid, runSeed: number): Doo
       DOOM_FLOOR.minX + Math.floor(random() * (DOOM_FLOOR.maxX - DOOM_SIZE + 2 - DOOM_FLOOR.minX)),
       DOOM_FLOOR.minY + Math.floor(random() * (DOOM_FLOOR.maxY - DOOM_SIZE + 2 - DOOM_FLOOR.minY)),
     ];
+    // Delves 6 and 7 spray three tiles a hit, delve 8's rules four.
+    const perSpray = index < 2 ? DOOM_STARTING_ACID.earlierTiles : DOOM_DELVE_8.acidTiles;
+    // Sprays from `from` until `wanted` new pools lie: a spray's tiles often have acid on them already.
     const lay = (from: Coordinate, wanted: number): void => {
-      for (let laid = 0; laid < wanted; laid++) {
-        for (let attempt = 0; attempt < DOOM_STARTING_ACID.triesPerPool; attempt++) {
-          const lateral = Math.floor(random() * DOOM_SIZE);
-          const depth = Math.floor(random() * (reach + 1));
-          const tile = doomSprayTile(from, side, lateral, depth);
+      let laid = 0;
+      for (let spray = 0; spray < DOOM_STARTING_ACID.spraysPerPlace && laid < wanted; spray++) {
+        for (const tile of doomSprayTiles(from, side, perSpray, random, open)) {
           const key = tileKey(tile[0], tile[1]);
-          if (!floor.has(key) || taken.has(key)) continue;
+          if (laid >= wanted || taken.has(key)) continue;
           taken.add(key);
           pools.push({ tile, rotation: Math.floor(random() * 4) });
-          break;
+          laid += 1;
         }
       }
     };

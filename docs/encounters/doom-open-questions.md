@@ -41,18 +41,23 @@ chance.
 22 delve 8 volleys: 14 to 27 nodes. **Choice (policy 5):** an even draw from 14 to 27. **Would settle it:**
 more volleys, or a rule tying the count to free floor.
 
-## 5. Acid per hit
+## 5. Acid per hit (settled from the packets)
 
-W-S: four tiles per hit at delve 8; RLG: one to three acid locs at a time on delve 3. How it burns is now
-read off the packets (the step's hit the tick after, then hits only while envenomed: facts spec, "From the
-packets"). **Choice (policy 6):** four tiles per hit, within his width and reach 7.
+Settled: four tiles a damage instance at delve 8, landing as a chain out from his edge (facts spec, "Acid
+blood"; RSP: 1,999 sprays and 4,129 chained landings, none outside the rule), and how it burns (the step's hit
+the tick after, then hits only while envenomed). The rule replaced a fitted strip, within his width and 7
+tiles out, that about a third of the game's pools fell outside.
 
-**Outstanding mismatch.** The packets now show where the pools go, and it is wider than policy 6. Of 710
-pools laid at delve 8 and deeper while he stood where the delve found him (RSP, 63 delves): 517 fell within
-his width, 102 one column outside it, 50 two and 41 further; 631 fell 0 to 7 tiles out from his edge row, 37
-fell 8 to 10 out and 42 further under him. 456 of the 710 lie inside policy 6's strip, so about a third of
-the game's pools fall where the simulator's never do. Not yet refitted: the starting acid (policy 23) shares
-the rule and would follow it. **Would settle it:** a fit of the lateral and depth spread to these counts.
+Also from the packets: against a wall on his spray's side its first tile is off the floor, no projectile is
+sent to it and the chain goes on from it (20 of 20 sprays).
+
+Still open: a first tile under a rock (no capture has one); and how a later landing is drawn when part of
+its reach is closed. 51 of 52 such draws landed on an open tile, 20 of them with 19 or more of the 24 closed,
+so it is not one draw that is lost when it falls on a closed tile; the one that sent nothing, in the arena's cut
+corner with 8 tiles open by the floor the simulator knows, suggests a bounded number of tries or a tile
+closed there that the simulator has open. **Choice (policy 6):** a rock on the first tile is treated as the
+wall is; each later tile is an even draw among the open ones. **Would settle it:** more sprays from the
+arena's corners, and one with a rock just outside his edge on his spray's side.
 
 ## 6. Larva spawns outside the shield phase
 

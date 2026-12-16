@@ -51,8 +51,10 @@ An even draw from 14 to 27, on free floor away from him and the player. [Open qu
 
 ### 6. Acid
 
-Four tiles per damage instance, on the delve's side within 7 tiles of his edge, and under him. How it burns
-follows the packets (facts spec). [Open question 5.]
+Where a spray lands and how it burns follow the packets (facts spec). What they do not show is decided here:
+a first tile under a rock is treated as one off the floor is (nothing lands on it and the spray goes on from
+it); each later landing is an even draw among the open tiles in its reach; and one with no open tile in reach
+ends the spray. [Open question 5.]
 
 ### 7. Larvae
 
@@ -161,8 +163,9 @@ follows how its earlier delves were fought, which a run that starts on delve 8 d
   normal-mode recordings' ranges);
 - up to half of a delve's pools, evenly, are laid from one place he surfaced in, anywhere his footprint fits
   the floor, and the rest from where delve 8 finds him;
-- each pool falls by the fight's own spray rule (policy 6) on a floor tile with no pool yet, and is given up
-  after 40 draws that find none.
+- his sprays from each place are laid by the fight's own rule (facts spec, "Acid blood"), three tiles a spray
+  for delves 6 and 7 and four for delve 8's rules, until the delve's new pools lie; after 200 sprays from one
+  place the pools still wanted are given up.
 
 It is drawn from the run seed alone, a stream to each delve, so the fight's own rolls are the same whatever
 the floor opens with. It is the run's setup: read before the first tick, kept by a recording, and a new

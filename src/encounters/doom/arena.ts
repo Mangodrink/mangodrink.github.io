@@ -2,7 +2,14 @@ import type { ArenaConfig } from '../../core/arena/ArenaConfig';
 import { CollisionFlag } from '../../rs/collision/CollisionFlag';
 import { createCollisionMap, overlayCollisionMap } from '../../rs/collision/WalkabilityAnalyzer';
 import type { Coordinate } from '../../types/simulation';
-import { DOOM_ARENA_CUTS, DOOM_ARRIVAL_TILE, DOOM_FLOOR, DOOM_SIZE, DOOM_SPAWN_TILE } from './constants';
+import {
+  DOOM_ACID_SPRAY,
+  DOOM_ARENA_CUTS,
+  DOOM_ARRIVAL_TILE,
+  DOOM_FLOOR,
+  DOOM_SIZE,
+  DOOM_SPAWN_TILE,
+} from './constants';
 
 export const tileKey = (x: number, y: number): string => `${x},${y}`;
 
@@ -68,14 +75,41 @@ export function composeDoomArena(base: ArenaConfig, rocks: readonly Coordinate[]
 }
 
 /**
- * The tile a spray of acid falls on, from his south-west tile: `lateral` tiles along the edge that faces
- * `side` (0 to his width less one) and `depth` tiles out from it, 0 being his own edge row ("also under
- * itself"). Simulator policy 6. One rule for the fight's sprays and the acid a run opens with.
+ * The tiles one spray of acid lands on, in order (`DOOM_ACID_SPRAY`): the first just outside his edge on the
+ * delve's `side`, each next drawn from around the tile one further out than the last. `open` says whether acid
+ * can land on a tile: off the floor and under a rock it cannot. Where the first tile is not open nothing lands
+ * there and the chain goes on from it (RSP: 20 of 20 sprays against a wall); each later landing is drawn among
+ * the open tiles in its reach (RSP: 51 of 52 draws reaching past a wall landed on the floor; none landed on a
+ * rock where 3.6 would have by chance), and one with none ends the spray (simulator policy 6). One rule for
+ * the fight's sprays and the acid a run opens with.
  */
-export function doomSprayTile(boss: Coordinate, side: Coordinate, lateral: number, depth: number): Coordinate {
-  const [vx, vy] = side;
-  const edge = vx > 0 || vy > 0 ? DOOM_SIZE - 1 : 0;
-  return vx !== 0 ? [boss[0] + edge + vx * depth, boss[1] + lateral] : [boss[0] + lateral, boss[1] + edge + vy * depth];
+export function doomSprayTiles(
+  boss: Coordinate,
+  side: Coordinate,
+  count: number,
+  random: () => number,
+  open: (x: number, y: number) => boolean,
+): Coordinate[] {
+  const { anchorFromCentre, reach } = DOOM_ACID_SPRAY;
+  const half = Math.floor(DOOM_SIZE / 2);
+  let last: Coordinate = [boss[0] + half + side[0] * anchorFromCentre, boss[1] + half + side[1] * anchorFromCentre];
+  const tiles: Coordinate[] = [];
+  if (count > 0 && open(last[0], last[1])) tiles.push(last);
+  for (let index = 1; index < count; index++) {
+    const around: Coordinate = [last[0] + side[0], last[1] + side[1]];
+    const within: Coordinate[] = [];
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dy = -reach; dy <= reach; dy++) {
+        if ((dx !== 0 || dy !== 0) && open(around[0] + dx, around[1] + dy))
+          within.push([around[0] + dx, around[1] + dy]);
+      }
+    }
+    const next = within[Math.floor(random() * within.length)];
+    if (!next) break;
+    tiles.push(next);
+    last = next;
+  }
+  return tiles;
 }
 
 /**

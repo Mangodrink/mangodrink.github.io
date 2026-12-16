@@ -207,7 +207,7 @@ describe('encounter registration invariants', () => {
       variantKinds: [],
       slug: 'doom',
       registered: true,
-      replayVersion: 3,
+      replayVersion: 4,
     });
     // Listed: the picker offers it. It has no lobby statue.
     expect(isEncounterListed('doom')).toBe(true);

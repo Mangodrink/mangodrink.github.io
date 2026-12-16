@@ -54,7 +54,7 @@ import {
   doomFloorTiles,
   doomPlaceholderArena,
   doomSpawnTile,
-  doomSprayTile,
+  doomSprayTiles,
   isCoveredByRock,
   tileKey,
 } from './arena';
@@ -2361,21 +2361,20 @@ export class DoomEncounter implements Encounter {
   /** W-S, W-A: each hit he takes sprays acid under him and up to a few tiles out on the delve's side. */
   private sprayAcid(boss: NpcActor, ctx: Pick<EncounterContext, 'tick' | 'tickEvents'>): void {
     if (!this.acidDirection || this.phase !== 'normal') return;
-    const side = DIRECTION_VECTOR[this.acidDirection];
-    const [low, high] = this.config.acidTiles;
-    const count = low + Math.floor(this.random() * (high - low + 1));
     const floor = new Set(doomFloorTiles());
+    const open = (x: number, y: number): boolean => floor.has(tileKey(x, y)) && !this.rocks.has(tileKey(x, y));
     const centre = this.centreOf(boss);
     const projectiles: NpcProjectileCue[] = [];
     const graphics: EncounterGraphicCue[] = [];
-    for (let index = 0; index < count; index++) {
-      const lateral = Math.floor(this.random() * DOOM_SIZE);
-      // 0 is his own edge row ("also under itself"); the rest lie beyond it.
-      const depth = Math.floor(this.random() * (this.config.acidRange + 1));
-      const tile = doomSprayTile(boss.position, side, lateral, depth);
-      const key = tileKey(tile[0], tile[1]);
-      if (!floor.has(key) || this.rocks.has(key)) continue;
-      this.pendingAcid.push({ key, tick: ctx.tick + DOOM_ACID_LAND_TICKS });
+    const landings = doomSprayTiles(
+      boss.position,
+      DIRECTION_VECTOR[this.acidDirection],
+      this.config.acidTiles,
+      this.random,
+      open,
+    );
+    for (const tile of landings) {
+      this.pendingAcid.push({ key: tileKey(tile[0], tile[1]), tick: ctx.tick + DOOM_ACID_LAND_TICKS });
       // RSP: a blood projectile from his centre to the tile, and a splash there as it lands.
       const flight = DOOM_ACID_PROJECTILE.baseCycles + DOOM_ACID_PROJECTILE.cyclesPerTile * chebyshev(centre, tile);
       projectiles.push({

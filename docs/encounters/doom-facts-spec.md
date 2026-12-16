@@ -173,7 +173,7 @@ Pinned by `DoomEncounter.test.ts`, `doomPhases.test.ts` and `doomBurrow.test.ts`
 | Fact | Source | Test |
 |---|---|---|
 | Any damage to him outside the shield and the burrow sprays acid to one cardinal side, chosen once per delve, and under him | W-S, W-A; BL-A, BL-B, BL-F (11 of 11 delves read kept one side) | "is sprayed to one side as he is hit…" |
-| Four tiles per hit at delve 8 | W-S; RLG (one to three locs at a time on delve 3) | same |
+| Four tiles per damage instance at delve 8 and deeper; three on delves 4 to 7 and two on delve 3 | W-S; RSP (blood projectiles a spray: 4 in 527 of 527 at delve 8 and deeper, 3 in 1,076 of 1,076 on delves 4 to 7, 2 in 396 of 396 on delve 3; a tick's count is a multiple of it on 1,533 of 1,549 ticks, and on the other 16 he stood against a wall, next row but one); RLG (one to three locs at a time on delve 3) | `doomAudit.test.ts` "sprays four tiles a hit as a chain…" |
 | Stepping onto it hits for 3 to 7 the tick after, as a venom splat, and envenoms; standing on it hits again only while envenomed, so a player immune to poison or venom takes the step's hit alone | W-A; RSP (the hit the tick after the step; the splat and its range) | `doomAudit.test.ts` "hits on the tick after the step into it…", "spares a player immune to poison…" |
 | A rock landing on acid hides it; it is back, unrotated, when the rock goes | RSP (26 of 32); BL-A (acid gone under rocks) | "under a rock it is hidden, and back when the rock goes" |
 
@@ -230,6 +230,9 @@ where a row says why (the Leagues VI and Grid Master captures carry relics and r
 | Fact | Source | Test |
 |---|---|---|
 | Each spray is a projectile (3445) from his centre to each tile, landing in 15 cycles plus 3 a tile, with a splat graphic (3429 to 3432) on the tile; the pool appears the tick after the hit, at a random rotation | RSP (2,489 of 2,489 pools the tick after) | "lands the tick after the hit that sprayed it…" |
+| A spray lands as a chain. Its first tile is the one 3 from his centre toward the delve's side, just outside his edge; each next is one of the 24 tiles within 2 of the tile one further out than the last, never that tile itself, each as likely as another. So it fans out to 12 tiles from his centre and 6 to either side, and back under him | RSP, delves 3 to 8 and deeper (1,999 of 1,999 first tiles; 4,129 of 4,129 later ones within the rule; spread evenly over the 24, chi-square 17.2 on 23 degrees of freedom) | "sprays four tiles a hit as a chain…", "is sprayed to one side as he is hit…" |
+| Where the first tile is off the floor no projectile is sent to it, and the chain goes on from it | RSP-1164 delve 5 and RSP-1168 delve 6, against a wall on his spray's side (20 of 20 sprays: one projectile fewer, the rest by the rule from that tile) | "draws a spray past a wall or a rock from the tiles left open…" |
+| A later landing is never off the floor or on a rock: it falls on one of the open tiles in its reach | RSP (51 of 52 draws whose reach crossed a wall landed on the floor, 20 of them with 19 or more of the 24 tiles closed; the other, in the arena's cut corner, sent nothing. 77 draws had a rock in reach and none landed on one, where 3.6 would have by chance) | same (policy 6) |
 | A thrall's hit sprays it as any other | W-S; RSP | "is sprayed by a thrall hit too" |
 
 ### What the game draws
