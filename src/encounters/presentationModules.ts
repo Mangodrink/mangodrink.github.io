@@ -251,7 +251,8 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
   {
     kind: 'lobby',
     sceneBuilder: (opts) => createLobbySceneBuilder(opts),
-    defaultCamera: { yaw: 0, pitch: -26.5, zoom: 200 },
+    // Pulled back from 200 so the nine-statue gallery's ends stay in view down to 512 by 334.
+    defaultCamera: { yaw: 0, pitch: -26.5, zoom: 140 },
   },
   {
     kind: 'sol_heredit',

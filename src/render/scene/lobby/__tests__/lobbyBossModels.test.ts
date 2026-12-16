@@ -168,6 +168,7 @@ describe('applyLobbyBossTransforms', () => {
       { baseX: 31, baseZ: -64 },
       { baseX: -9, baseZ: 23 },
       { baseX: -15, baseZ: 57 },
+      { baseX: 26, baseZ: -18 },
       { baseX: 0, baseZ: 172 },
       { baseX: 7, baseZ: 16 },
       { baseX: 18, baseZ: 44 },

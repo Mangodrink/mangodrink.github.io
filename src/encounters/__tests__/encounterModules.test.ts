@@ -502,7 +502,7 @@ describe('encounter registration invariants', () => {
 
   it("preserves each encounter's opening camera", () => {
     // Pinned so a manifest edit cannot silently reframe an encounter's entry shot.
-    expect(encounterDefaultCamera('lobby')).toEqual({ yaw: 0, pitch: -26.5, zoom: 200 });
+    expect(encounterDefaultCamera('lobby')).toEqual({ yaw: 0, pitch: -26.5, zoom: 140 });
     // The Inferno's ordinary waves open facing south, looking down at -50, somewhat zoomed out; wave 1 looks south from the
     // landing tile zoomed well out, wave 67 turns toward its Jad, wave 68 looks south further out over
     // all three, and wave 69 faces Zuk, north of its start tile, as TzKal-Zuk's own entry did.

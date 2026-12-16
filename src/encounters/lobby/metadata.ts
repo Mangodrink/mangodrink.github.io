@@ -1,10 +1,11 @@
 import { GRAARDOR_NPC_ID } from '../../npcs/bandos/constants';
 import { SOL_NPC_ID } from '../../npcs/colosseum/constants';
+import { DOOM_NPC_ID } from '../../npcs/doom/actors';
 import { DUKE_NPC_ID } from '../../npcs/duke/duke';
 import { LEVIATHAN_NPC_ID } from '../../npcs/leviathan/leviathan';
 import { VARDORVIS_NPC_ID } from '../../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID } from '../../npcs/zulrah/constants';
-import { BANDOS_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from '../catalog';
+import { BANDOS_KIND, DOOM_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from '../catalog';
 
 export interface PortalDefinition {
   position: [number, number];
@@ -57,15 +58,16 @@ export const LOBBY_STATUE_SIZE = 3;
 // The gallery: statues stand on one arc around the lobby center, facing it, symmetric about north, and snapped to
 // whole tiles. Its ends keep the end statues' idle poses clear of the edges of the default camera's view down to
 // 512x334 (lobbyBossModels.test.ts), so every statue fits in the same arc and another one closes up the ordinary
-// spacing; the aisles keep theirs. Snapping makes the tiles sensitive to these two numbers: LobbyEncounter.test.ts
-// pins the tiles, and checks the layout of one statue fewer than the lobby has, which is full at eight.
-const GALLERY_RADIUS = 13.4;
+// spacing; the aisles keep theirs. Snapping makes the tiles sensitive to these numbers: LobbyEncounter.test.ts
+// pins the tiles, and checks the layout of one statue fewer than the lobby has, which is full at nine. The nine
+// fit with the default lobby camera pulled back to zoom 140 (`presentationModules.ts`).
+const GALLERY_RADIUS = 14;
 /** End to end, in radians. */
-const GALLERY_ARC = (133 / 180) * Math.PI;
-/** Tiles between the centers of the statues either side of an aisle: the gap between their blockers is a tile wide. */
-const AISLE_SPACING = 6;
-/** At eight, the closest footprints meet at a corner; nine would overlap. */
-const GALLERY_MAX_STATUES = 8;
+const GALLERY_ARC = (146 / 180) * Math.PI;
+/** Tiles between the centers of the statues either side of an aisle: the gap between their blockers is over a tile wide. */
+const AISLE_SPACING = 6.5;
+/** At nine, the closest footprints stand a tile clear on the floor (lobbyBossModels.test.ts); ten would not. */
+const GALLERY_MAX_STATUES = 9;
 
 /**
  * Whether the route north passes through gap `k` (between stations `k` and `k + 1` of `count`): the central gap
@@ -120,10 +122,10 @@ export function lobbyGalleryLayout(count: number): {
 }
 
 /**
- * The statues, west to east. The three Awakened fights stand together in the west, then Yama and Zuk either side
- * of the aisle north, the Colosseum, General Graardor and Zulrah in the east. The narrow serpents take the ends,
- * where the default camera has the least room. The gallery is full: a ninth statue needs a new layout. Give a new
- * statue the next unused `actorId`.
+ * The statues, west to east. The three Awakened fights stand together in the west, then Yama, the Doom of
+ * Mokhaiotl at the center with an aisle north either side of him, and Zuk, then the Colosseum, General Graardor and
+ * Zulrah in the east. The narrow serpents take the ends, where the default camera has the least room. The gallery
+ * is full: a tenth statue needs a new layout. Give a new statue the next unused `actorId`.
  */
 const LOBBY_STATUES: readonly LobbyStatue[] = [
   {
@@ -170,6 +172,18 @@ const LOBBY_STATUES: readonly LobbyStatue[] = [
       displayName: 'Yama (Phase 3)',
       description: 'The third and final phase of the Yama fight.',
     },
+  },
+  {
+    actorId: 'lobby-npc-8',
+    npcTypeId: DOOM_NPC_ID,
+    card: {
+      encounterKind: DOOM_KIND,
+      displayName: 'Doom of Mokhaiotl',
+      description: 'Delve 8 of the Doom of Mokhaiotl: the playtest of this encounter.',
+    },
+    // His idle stands about 1.4 tiles tall at the default display size, a broad, low figure: this sets him about
+    // 2.8 tall, as the others stand.
+    displaySize: 6,
   },
   {
     actorId: 'lobby-npc-0',
