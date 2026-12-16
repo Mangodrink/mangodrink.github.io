@@ -11,9 +11,10 @@ describe('web app manifest', () => {
     expect(read('index.html')).toContain('<link rel="manifest" href="/manifest.json" />');
   });
 
-  it('installs the game page as its own fullscreen app', () => {
+  // The playtest opens on the Doom, which has no place in the lobby to walk to.
+  it('installs the Doom page as its own fullscreen app', () => {
     const manifest = JSON.parse(read('public/manifest.json'));
-    expect(manifest).toMatchObject({ start_url: '/', scope: '/', display: 'fullscreen' });
+    expect(manifest).toMatchObject({ start_url: '/doom/', scope: '/', display: 'fullscreen' });
     expect(manifest.name).toEqual(expect.any(String));
     expect(manifest.short_name).toEqual(expect.any(String));
   });

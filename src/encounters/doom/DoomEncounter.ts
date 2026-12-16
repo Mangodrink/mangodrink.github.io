@@ -103,6 +103,7 @@ import {
   DOOM_LARVA_EXPLOSION_MAX_HIT,
   DOOM_LARVA_HEAL,
   DOOM_LARVA_HP,
+  DOOM_LARVA_KILL_HOLD_TICKS,
   DOOM_LARVA_LEAK_DAMAGE,
   DOOM_LARVA_SHIELD_DAMAGE,
   DOOM_LARVA_SPAWN_TURNS,
@@ -314,6 +315,13 @@ interface Burrow {
   emergeTick: number | null;
   eye: Coordinate | null;
   trampled: boolean;
+  /**
+   * His dash shots keep a 2-tick clock across the whole burrow: he fires on the ticks whose parity this is
+   * (simulator policy 22 picks it as the burrow starts).
+   */
+  shotParity: 0 | 1;
+  /** The tick after a dash's last step, when a shot on the clock still goes out (RSP), or null. */
+  shotAfterDashTick: number | null;
 }
 
 const seedsSchema = z.object({ runSeed: z.number().int().min(0).max(0xffffffff) }).strict();
@@ -776,10 +784,35 @@ export class DoomEncounter implements Encounter {
     this.launches.set(info.tick, launch);
     for (const tick of this.launches.keys()) if (tick < info.tick - 20) this.launches.delete(tick);
     const target = ctx.world.getNpc(info.targetId);
-    // W-S, W-L: a demonbane or Eye of Ayak attack on a larva or a volatile earth incurs no attack delay.
-    if (target && (isDoomLarva(target) || isDoomVolatileEarth(target)) && (launch.demonbane || launch.eye)) {
-      ctx.resetPlayerAttackDelay();
+    if (!target) return;
+    const free = launch.demonbane || launch.eye;
+    const larva = doomLarvaState(target);
+    if (larva) {
+      // W-L: an attack of a style the larva prays against keeps its delay (the November 2026 change). Otherwise
+      // an attack that leaves it alive costs no delay, so the player attacks again next tick (W-L "no attack
+      // delay"; RSP: 62 larvae killed by two hits of 1 on consecutive ticks, one in RSP-1164 by a Bow of
+      // Faerdhinen fired on two ticks running). The killing attack costs the weapon's delay unless it is
+      // demonbane or the Eye (W-S), and the player holds fire on a larva whose death is on its way (simulator
+      // policy 21; RSP-1164: no third shot after those two).
+      if (!free && !this.larvaTakes(larva, launch.style)) return;
+      const left =
+        this.larvaHpAfterIncoming(target, ctx, info.tick) - this.resolveLarvaHit(target, launch.style, launch);
+      if (left > 0 || free) ctx.resetPlayerAttackDelay();
+      if (left <= 0) ctx.pausePlayerAutoAttack(target.id, info.tick + DOOM_LARVA_KILL_HOLD_TICKS);
+      return;
     }
+    // W-S: a demonbane or Eye of Ayak attack on a volatile earth incurs no attack delay.
+    if (isDoomVolatileEarth(target) && free) ctx.resetPlayerAttackDelay();
+  }
+
+  /** A larva's hitpoints once the player's hits already in flight at it, launched before `tick`, have landed. */
+  private larvaHpAfterIncoming(larva: NpcActor, ctx: EncounterPlayerAttackContext, tick: number): number {
+    const incoming = ctx.world.pendingHits
+      .filter((hit) => hit.targetId === larva.id && hit.launchTick < tick)
+      .sort((a, b) => a.impactTick - b.impactTick || a.enqueueSequence - b.enqueueSequence);
+    let hp = larva.vitals.hp;
+    for (const hit of incoming) hp -= this.resolveLarvaHit(larva, hit.style, this.launches.get(hit.launchTick), hp);
+    return hp;
   }
 
   onPlayerAttackResolved(info: EncounterPlayerAttackInfo, ctx: EncounterPlayerAttackResolvedContext): void {
@@ -1154,14 +1187,15 @@ export class DoomEncounter implements Encounter {
     const larva = doomLarvaState(actor);
     if (larva) {
       if (!boss || !actor.alive || ctx.tick < larva.moveFromTick) return [];
-      // One tile every two ticks (BL-A, BL-B).
+      // One tile every two ticks (BL-A, BL-B), sent as a crawl, so the client draws the step over both
+      // ticks (RSP: all 2,657 larva steps in the six captures are crawls).
       if ((ctx.tick - larva.moveFromTick) % DOOM_LARVA_TICKS_PER_TILE !== 0) return [];
       // J-2025-08-08: a larva stays where it is while a hit that will kill it is on its way.
       if (this.killingHitIncoming(actor, ctx)) return [];
       const [cx, cy] = this.centreOf(boss);
       const [x, y] = actor.position;
       if (x === cx && y === cy) return [];
-      return [{ npcId: actor.id, path: [[x + sign(cx - x), y + sign(cy - y)]] }];
+      return [{ npcId: actor.id, path: [[x + sign(cx - x), y + sign(cy - y)]], movementSpeed: 'crawl' }];
     }
     if (isDoomEarthenShield(actor) && this.earthenShield?.id === actor.id) {
       const shield = this.earthenShield;
@@ -1779,6 +1813,8 @@ export class DoomEncounter implements Encounter {
       emergeTick: null,
       eye: null,
       trampled: false,
+      shotParity: this.random() < 0.5 ? 0 : 1,
+      shotAfterDashTick: null,
     };
     this.grace = { from: startTick, until: formTick };
     this.advanceBurrowing(boss, ctx);
@@ -1838,9 +1874,12 @@ export class DoomEncounter implements Encounter {
     const burrow = this.burrow;
     if (!burrow) return [];
     const attacks: NpcAttackRequest[] = [];
-    if (burrow.dashStartTick !== null) {
-      // W-S: from delve 6 he fires as he moves. BL-A: one projectile every second tick of the dash.
-      if (this.attacksEnabled && (ctx.tick - burrow.dashStartTick) % 2 === 0) {
+    const afterDash = burrow.shotAfterDashTick === ctx.tick;
+    if (burrow.dashStartTick !== null || afterDash) {
+      // W-S: from delve 6 he fires as he moves, "1-3 standard attacks depending on distance travelled". RSP (43 of
+      // 45 dashes in burrows that fired): one every second tick on a clock kept for the whole burrow, on the
+      // ticks he moves and the tick after his last step, so a dash of two or three moving ticks fires once or twice.
+      if (this.attacksEnabled && ctx.tick % 2 === burrow.shotParity) {
         const pool: DoomAttackStyle[] = ['range', 'magic', 'melee'];
         const style = pool[Math.floor(this.random() * pool.length)] ?? 'range';
         const attack = this.projectileAttack(
@@ -1870,7 +1909,7 @@ export class DoomEncounter implements Encounter {
           graphics: [],
         });
       }
-      if (burrow.path.length === 0) this.endDash(burrow, ctx);
+      if (burrow.dashStartTick !== null && burrow.path.length === 0) this.endDash(burrow, ctx);
     }
 
     if (burrow.slamTick !== null && ctx.tick >= burrow.slamTick) {
@@ -1962,12 +2001,16 @@ export class DoomEncounter implements Encounter {
     // W-S: and shoves them aside where he stops on them.
     const under = last && px >= last[0] && px < last[0] + DOOM_SIZE && py >= last[1] && py < last[1] + DOOM_SIZE;
     if (under) this.pushPlayerOff(ctx, [px, py], last);
-    if (last) this.crushRocksUnder(last, burrow.path.length === 0 ? burrow.destination : null);
+    // Policy 10: the rocks under the tick's end footprint break, but not one where his centre will stop: that
+    // one blocks the slam (W-S "Rockblock"). At delve 8's speed his footprint covers that tile on the tick
+    // before he stops, so it is spared for the whole run, not only on his last tick.
+    if (last) this.crushRocksUnder(last, burrow.destination);
     return [{ npcId: boss.id, path: steps }];
   }
 
   private endDash(burrow: Burrow, ctx: EncounterContext): void {
     burrow.dashStartTick = null;
+    burrow.shotAfterDashTick = ctx.tick + 1;
     burrow.dashesDone += 1;
     burrow.eye = null;
     burrow.destination = null;

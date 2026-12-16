@@ -2399,6 +2399,7 @@ export class SimulationEngine {
       spawnNpc: (actor) => this.spawnEncounterNpc(actor),
       despawnNpc: (npcId) => this.despawnEncounterNpc(npcId),
       resetPlayerAttackDelay: (): void => this.resetPlayerAttackDelay(this.player().id, this.worldState.tick),
+      pausePlayerAutoAttack: (targetId, resumeTick): void => this.pausePlayerAutoAttack(targetId, resumeTick),
     });
   }
 

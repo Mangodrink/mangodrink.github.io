@@ -75,7 +75,7 @@ waived once, so the punish goes at once. [Open question 8.]
 The rocks that fall as he burrows (15 or 16, evenly) never land on the player's tile as they start to fall, or
 on a standing rock; one that stands on the player's tile when it lands shoves the player off it. A run breaks
 every rock under the footprint where each tick's move ends, except the rock on his centre where the run ends,
-which then stops the slam (Rockblock). A slam's cover is a straight line from his centre to the tile, one
+on every tick of the run, which then stops the slam (Rockblock). A slam's cover is a straight line from his centre to the tile, one
 tile per step of the longer axis: a rock on it, short of the tile, covers the tile. The slam hits on its own
 tick and the rocks it breaks go on the tick after (both from the packets). Under him, with no direction to
 read, the eye goes south. [Open question 13.]
@@ -134,3 +134,15 @@ formed. [Open question 22.]
 What is only drawn (acid and rock rotations, which ground graphic a tile gets, a splat's direction, a rock
 projectile's debris tile) comes from its own stream, seeded from the run's, so the fight's own rolls, and a
 replay, are the same whatever is drawn.
+
+### 21. Holding fire on a larva already killed
+
+Once the player's hits in flight will kill a larva, the player's auto-attack holds fire on it until it is
+gone, keeping the target. The captures show no attack after a killing shot; how the game stops it is not
+known. [Open question 24.]
+
+### 22. The phase of his shot clock in a burrow
+
+Which of the two ticks his shot clock fires on is drawn at random as he starts to burrow, an even chance of
+each. The captures show both, 6 or 7 ticks after the form change, and no link to his last beam. [Open
+question 25.]

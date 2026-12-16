@@ -523,12 +523,15 @@ export interface EncounterPlayerAttackContext {
    * an attack, and it does not affect the target-specific pause of {@link EncounterPlayerAttackResolvedContext}.
    */
   readonly resetPlayerAttackDelay: () => void;
-}
-
-export interface EncounterPlayerAttackResolvedContext extends EncounterPlayerAttackContext {
-  /** Request an engine-owned target-specific pause through an absolute resume tick. */
+  /**
+   * Request an engine-owned target-specific pause through an absolute resume tick: until then the player's
+   * auto-attack holds its fire on that target (its interaction is kept). Called from `onPlayerAttackStarted` it
+   * applies from the player's next attack on.
+   */
   readonly pausePlayerAutoAttack: (targetId: ActorId, resumeTick: number) => void;
 }
+
+export type EncounterPlayerAttackResolvedContext = EncounterPlayerAttackContext;
 
 /** A player attack as `playerDamageRoll` and `playerAttackAlwaysAccurate` see it: its style and target. */
 export interface EncounterPlayerAttackRef {

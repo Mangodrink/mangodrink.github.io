@@ -258,6 +258,11 @@ export const DOOM_VOLATILE_EARTH_AFTER_BURROW_TICKS = 6;
 export const DOOM_LARVA_HP = 2;
 export const DOOM_GIANT_LARVA_HP = 4;
 export const DOOM_LARVA_TICKS_PER_TILE = 2;
+/**
+ * How long the player holds fire on a larva whose killing hit is in flight (simulator policy 21): longer than any
+ * hit's flight and the tick it explodes on, so the hold outlasts the larva.
+ */
+export const DOOM_LARVA_KILL_HOLD_TICKS = 10;
 /** W-S: a larva reaching the centre heals 10 and hits the player for 1, each plus the Demonic Charge stacks; a giant's are tripled. */
 export const DOOM_LARVA_HEAL = 10;
 export const DOOM_LARVA_LEAK_DAMAGE = 1;

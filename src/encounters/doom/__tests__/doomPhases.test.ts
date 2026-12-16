@@ -76,6 +76,57 @@ describe('demonic larvae outside the shield', () => {
   });
 });
 
+describe('attacking a larva', () => {
+  /** A run with a giant of `style` alive, the player holding the plain (not demonbane) Twisted bow. */
+  function withGiant(style: 'range' | 'magic') {
+    const found = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === style), 160);
+    const target = found.rows[found.rows.length - 1]!.larvae.find((larva) => larva.style === style)!;
+    found.run.step([equip(ITEM.twistedBow)]);
+    // Long enough for whatever delay the bow came in with to run out.
+    for (let tick = 0; tick < 6; tick++) found.run.step();
+    return { run: found.run, id: target.id };
+  }
+  const shotsAt = (rows: readonly DoomTraceRow[], id: string) =>
+    rows.filter((row) => row.playerShot?.target === id).map((row) => row.engineTick);
+
+  it('costs no attack delay with its own style until the killing shot, and the player holds fire once that is on its way', () => {
+    const { run, id } = withGiant('range');
+    const first = run.step([attack({ id })]);
+    const rows = [first, ...run.stepUntil(() => !run.world.getNpc(id)?.alive, 20)];
+    for (let tick = 0; tick < 4; tick++) rows.push(run.step());
+    const shots = shotsAt(rows, id);
+    // RSP-1164: the Bow of Faerdhinen fired on two ticks running at a 2-hitpoint larva, and no more. A giant has 4.
+    expect(shots).toEqual([0, 1, 2, 3].map((index) => first.engineTick + index));
+    expect(run.world.getNpc(id)?.alive ?? false).toBe(false);
+  });
+
+  it('keeps the weapon delay when the larva prays against the style', () => {
+    const { run, id } = withGiant('magic');
+    const first = run.step([attack({ id })]);
+    const rows = [first];
+    for (let tick = 0; tick < 8; tick++) rows.push(run.step());
+    const shots = shotsAt(rows, id);
+    expect(shots.length).toBeGreaterThanOrEqual(2);
+    expect(shots[1]! - shots[0]!).toBeGreaterThanOrEqual(5);
+  });
+
+  it('crawls one tile over two ticks (RSP: every larva step is a crawl)', () => {
+    const { run, rows } = findRun({ mechanics: SAFE }, (row) => row.larvae.length > 0, 120);
+    const id = rows[rows.length - 1]!.larvae[0]!.id;
+    const start = run.world.getNpc(id)!.position;
+    run.stepUntil(() => {
+      const at = run.world.getNpc(id)?.position;
+      return at !== undefined && (at[0] !== start[0] || at[1] !== start[1]);
+    }, 20);
+    const larva = run.world.getNpc(id)!;
+    expect(larva.crawlMovement).toEqual({
+      from: start,
+      to: larva.position,
+      startTick: expect.any(Number),
+    });
+  });
+});
+
 describe('the demonic shield', () => {
   it('comes up two ticks after the attack turn that finds him under three quarters health', () => {
     const run = startDoomRun({ seed: 4, mechanics: QUIET });

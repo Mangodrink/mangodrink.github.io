@@ -42,13 +42,25 @@ describe('the burrow', () => {
     expect(fell).toBeGreaterThanOrEqual(SEEN.burrowRocks[0]);
     expect(fell).toBeLessThanOrEqual(SEEN.burrowRocks[1]);
     const rows = run.stepUntil((row) => row.phase === 'normal', 120);
-    // He fires as he runs, one projectile every second tick of a run, each logged as a 'dash'.
     const shots = rows.filter((row) => row.attacks.some((entry) => entry.name === 'dash')).map((row) => row.engineTick);
     const slams = rows.filter((row) => row.attacks.some((entry) => entry.name === 'slam')).map((row) => row.engineTick);
     expect(slams).toHaveLength(SEEN.runsPerBurrow);
-    // Each run starts with a shot: the first after he burrows, then the first after each slam.
-    const runStarts = [shots[0]!, ...slams.slice(0, -1).map((slam) => shots.find((tick) => tick > slam)!)];
+    // Each run starts with a step: the first after he burrows, then the first after each slam.
+    const moveTicks = moves(rows).map((step) => step.tick);
+    const runStarts = [moveTicks[0]!, ...slams.slice(0, -1).map((slam) => moveTicks.find((tick) => tick > slam)!)];
     expect(runStarts[0]! - burrowTick).toBe(SEEN.burrowToFirstRun);
+    // He fires as he runs, each shot logged as a 'dash': every second tick on one clock for the whole burrow,
+    // on the ticks he moves and the tick after each run's last step, so no such tick on the clock goes unfired.
+    const shotTicks = new Set<number>();
+    for (const [index, start] of runStarts.entries()) {
+      const end = slams[index]!;
+      const ran = moveTicks.filter((tick) => tick >= start && tick < end);
+      for (const tick of [...ran, ran[ran.length - 1]! + 1]) shotTicks.add(tick);
+    }
+    expect(shots.length).toBeGreaterThan(0);
+    expect(new Set(shots.map((tick) => tick % 2)).size).toBe(1);
+    const parity = shots[0]! % 2;
+    expect(shots).toEqual([...shotTicks].filter((tick) => tick % 2 === parity).sort((a, b) => a - b));
     for (let index = 1; index < runStarts.length; index++) {
       expect(runStarts[index]! - slams[index - 1]!).toBe(SEEN.slamToNextRun);
     }
@@ -207,5 +219,36 @@ describe('the Car Slam', () => {
         : apart([x, y], centre) <= 15 && !isCoveredByRock(centre, [x, y], rocks);
       expect(after.has(key), key).toBe(!doomed);
     }
+  });
+});
+
+describe('Rockblock', () => {
+  it('a rock where his centre stops survives his run, even one long enough to pass over it, and stops the slam', () => {
+    let tested = false;
+    for (let seed = 1; seed <= 40 && !tested; seed++) {
+      const { run } = burrowed(seed);
+      // Step to the tick the eye is placed, before he moves.
+      const placed = run.stepUntil(() => run.visuals().eye !== null, 20);
+      if (run.visuals().eye === null || moves(placed).length > 0) continue;
+      const burrow = Reflect.get(run.encounter, 'burrow') as { path: Coordinate[] };
+      // Only a run of more than one tick passes his footprint over the eye before he stops on it.
+      if (burrow.path.length <= SEEN.dashSpeed) continue;
+      const eye = run.visuals().eye!;
+      const addRock = Reflect.get(run.encounter, 'addRock') as (tile: Coordinate) => void;
+      addRock.call(run.encounter, eye);
+      const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'slam'), 20);
+      expect(moves(rows).length).toBeGreaterThan(1);
+      const end = rows[rows.length - 1]!.bossTile!;
+      expect([end[0] + 2, end[1] + 2]).toEqual(eye);
+      expect(run.visuals().rocks).toContainEqual(eye);
+      const landing = run.step();
+      tested = true;
+      // W-S "Rockblock": no hit, and only that rock crumbles.
+      expect([...rows, landing].flatMap((row) => row.damage).filter((entry) => entry.source === 'DoomCarSlam')).toEqual(
+        [],
+      );
+      expect(run.visuals().rocks).not.toContainEqual(eye);
+    }
+    expect(tested).toBe(true);
   });
 });

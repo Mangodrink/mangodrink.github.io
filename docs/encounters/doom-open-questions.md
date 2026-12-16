@@ -164,6 +164,21 @@ The ground graphics of a slam match the reach rule (policy 16) on about 98 tiles
 always in nor always out. The rock's split point is about halfway from his centre to the player, the exact
 rounding unread (policy 17). **Would settle it:** the server's rule, which no permissive source carries.
 
+## 24. Attack delay around larvae
+
+The packets show two attacks on consecutive ticks for a 2-hitpoint larva and none after the killing one, and
+W-L2 says the delay is paid on attacking the Doom. **Choice (policy 21):** an attack that leaves a larva
+alive costs no delay, the killing one costs the weapon's (none for demonbane or the Eye), and the player
+holds fire on a larva whose death is on its way. Open: whether the delay owed is paid only on the next attack
+on the Doom, and the November 2026 change for a style the larva prays against, which no capture covers.
+**Would settle it:** a capture after November 2026 attacking larvae of both kinds and the Doom right after.
+
+## 25. The phase of his burrow shots
+
+His shots keep one 2-tick clock through a burrow, but its phase does not follow the form change or his last
+beam (6 or 7 ticks to the first shot, 20 burrows). **Choice (policy 22):** an even draw as he burrows.
+**Would settle it:** the server's rule, or a capture tying the phase to another clock.
+
 ## The most valuable missing observation
 
 An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile
