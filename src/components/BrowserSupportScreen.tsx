@@ -21,7 +21,7 @@ export const BrowserSupportScreen: React.FC = () => (
     <div className="browser-support__column">
       <div className="browser-support__mark">
         <h1 className="loading-title browser-support__wordmark">DOOM PLAYTEST</h1>
-        <div className="loading-subtitle">Mango&apos;s build, based on Scim.GG</div>
+        <div className="loading-subtitle">OSRS Combat Simulator</div>
       </div>
       <SystemNotice
         role="alert"

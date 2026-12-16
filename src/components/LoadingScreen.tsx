@@ -227,7 +227,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({ cacheState, isFull
       <div className="loading-content">
         {/* h2, not h1: the page <h1> is owned by SeoLandmark, which is mounted throughout. */}
         <h2 className="loading-title">DOOM PLAYTEST</h2>
-        <div className="loading-subtitle">Mango&apos;s build, based on Scim.GG</div>
+        <div className="loading-subtitle">OSRS Combat Simulator</div>
 
         <div
           ref={containerRef}
