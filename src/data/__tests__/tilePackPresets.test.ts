@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { baseEncounterKind, REGISTERED_CATALOG_KINDS } from '../../encounters/catalog';
+import { doomFloorTiles, tileKey } from '../../encounters/doom/arena';
 import { type RuneLiteGroundMarkerPoint, tileMarkerKey } from '../../types/tileMarkers';
 import { exportRuneLiteMarkers, importRuneLiteMarkers } from '../../util/tilePackIO';
 import { getAllPresets, getPresetById, getPresetsForEncounter } from '../tilePackPresets';
@@ -271,5 +272,40 @@ describe('RoboSpear tile pack', () => {
     );
     expect(cycle).toHaveLength(9);
     expect(preset.markers.filter((m) => m.color === '#37D0D3')).toHaveLength(17);
+  });
+});
+
+describe('Doom of Mokhaiotl tile packs', () => {
+  const floor = new Set(doomFloorTiles());
+
+  it.each([
+    ['doom_sidewalk', 37],
+    ['doom_deep_delve', 108],
+  ] as const)('%s round-trips to region 14180, every tile on the arena floor', (id, count) => {
+    const preset = getPresetsForEncounter('doom').find((candidate) => candidate.id === id);
+    expect(preset).toBeDefined();
+    // Opt-in: neither is the one standard method.
+    expect(preset?.defaultActive).toBeUndefined();
+    const points: RuneLiteGroundMarkerPoint[] = JSON.parse(
+      exportRuneLiteMarkers(preset?.markers ?? [], 'doom') ?? '[]',
+    );
+    expect(points).toHaveLength(count);
+    expect(points.every(({ regionId, z }) => regionId === 14180 && z === 0)).toBe(true);
+    for (const { x, y } of preset?.markers ?? []) expect(floor.has(tileKey(x, y)), tileKey(x, y)).toBe(true);
+  });
+
+  it("keeps the authors' labels and colors, and fills the deep delve lanes their borders leave unseen", () => {
+    const [sidewalk, deep] = ['doom_sidewalk', 'doom_deep_delve'].map((id) => getPresetById(id));
+    expect(sidewalk?.markers).toContainEqual({ x: 41, y: 37, color: '#FF0000', opacity: 0.5, label: 'rock' });
+    expect(sidewalk?.markers.every((marker) => marker.fillOpacity === undefined)).toBe(true);
+    expect(deep?.markers).toContainEqual({
+      x: 31,
+      y: 43,
+      color: '#FF5EFB',
+      opacity: 0.39,
+      fillOpacity: 0.2,
+      label: 'D1',
+    });
+    expect(deep?.markers.every((marker) => marker.fillOpacity === 0.2)).toBe(true);
   });
 });

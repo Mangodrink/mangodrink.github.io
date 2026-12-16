@@ -38,6 +38,7 @@ import { EncounterLoadoutSection } from './EncounterLoadoutSection';
 import { selectPlayerToggles, selectSetupToggles } from './EncounterPanel.helpers';
 import { EncounterSetupNotes } from './EncounterSetupNotes';
 import { EncounterSetupSelection } from './EncounterSetupSelection';
+import { type EncounterTilePresetChoices, EncounterTilePresets } from './EncounterTilePresets';
 import {
   type MechanicsConfig,
   MechanicsSettings,
@@ -131,6 +132,8 @@ interface EncounterPanelProps {
    * `startingHitpoints`) is already the saved setup. Omitted: no reset is offered.
    */
   setupContext?: SetupContextControls;
+  /** This fight's tile packs, offered under Tile markers. Omitted, or a fight with none, shows nothing. */
+  tileMarkerPresets?: EncounterTilePresetChoices;
 }
 
 export const EncounterPanel: React.FC<EncounterPanelProps> = ({
@@ -171,6 +174,7 @@ export const EncounterPanel: React.FC<EncounterPanelProps> = ({
   onStatsChange,
   objTypeLoader,
   setupContext,
+  tileMarkerPresets,
 }) => {
   const cardRef = useRef<HTMLElement>(null);
   useCenteredModalSnap(cardRef);
@@ -532,6 +536,7 @@ export const EncounterPanel: React.FC<EncounterPanelProps> = ({
                   />
                 </fieldset>
               )}
+              {tileMarkerPresets && <EncounterTilePresets choices={tileMarkerPresets} />}
             </section>
           </aside>
         </div>

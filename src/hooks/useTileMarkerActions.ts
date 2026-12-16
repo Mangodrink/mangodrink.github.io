@@ -5,6 +5,7 @@ import { clampTileWidth, tileMarkerKey } from '../types/tileMarkers';
 import {
   activatePresetOverrides,
   deactivatePresetOverrides,
+  isPresetActive,
   presetChoicesFor,
   presetOverridesEqual,
   resolveActivePresetIds,
@@ -176,6 +177,34 @@ export function useTileMarkerActions({ encounterKind, state, setState }: UseTile
   );
 
   /**
+   * Any encounter's packs and which of them are on. The fight setup panel can be open for a fight other
+   * than the one running (opened from the lobby, say), so it names its own kind.
+   */
+  const presetsFor = useCallback(
+    (kind: string) => {
+      const presets = getPresetsForEncounter(kind);
+      return { presets, activeIds: resolveActivePresetIds(presets, presetChoicesFor(state.presetOverrides, kind)) };
+    },
+    [state.presetOverrides],
+  );
+
+  /**
+   * Flips one of `kind`'s packs. Switching one on also shows the tile markers, so a pack chosen in the
+   * fight setup is never hidden by the Tile Markers plugin having been turned off.
+   */
+  const togglePresetFor = useCallback(
+    (kind: string, presetId: string) =>
+      setState((prev) => {
+        const presets = getPresetsForEncounter(kind);
+        const presetOverrides = togglePresetOverrides(prev.presetOverrides, kind, presets, presetId);
+        const target = presets.find((preset) => preset.id === presetId);
+        const nowOn = target !== undefined && isPresetActive(target, presetChoicesFor(presetOverrides, kind));
+        return { ...prev, presetOverrides, showMarkers: nowOn || prev.showMarkers };
+      }),
+    [setState],
+  );
+
+  /**
    * One marker per tile: the user's own marker wins, then the active pack listed
    * first for the encounter, so overlapping packs never draw a tile twice.
    */
@@ -219,5 +248,7 @@ export function useTileMarkerActions({ encounterKind, state, setState }: UseTile
     togglePreset,
     activateAllPresets,
     deactivateAllPresets,
+    presetsFor,
+    togglePresetFor,
   };
 }

@@ -758,6 +758,8 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
     setMarkerWidth: setTileMarkerWidth,
     togglePreset,
     deactivateAllPresets,
+    presetsFor: tilePresetsFor,
+    togglePresetFor: toggleTilePresetFor,
   } = useTileMarkers(activeEncounterKind);
   const {
     lines: lineMarkers,
@@ -2760,6 +2762,12 @@ function AppShell({ devHarness }: { devHarness?: DevHarnessBoot } = {}) {
                 baseEncounterKind={baseKind}
                 onVariantChange={(newKind) => {
                   setSelectedLobbyEncounter((prev) => (prev ? { ...prev, encounterKind: newKind } : prev));
+                }}
+                tileMarkerPresets={{
+                  ...tilePresetsFor(setupKind),
+                  // A replay draws its recorder's markers; the choices would edit a list not on screen.
+                  readOnly: markersReadOnly,
+                  onToggle: (presetId) => toggleTilePresetFor(setupKind, presetId),
                 }}
               />
             );

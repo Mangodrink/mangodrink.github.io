@@ -7,6 +7,7 @@ import type { EncounterModifierSelection } from '../../core/encounters/encounter
 import type { EncounterSetupNoteRule } from '../../core/encounters/setupNotes';
 import { exportInventorySetup } from '../../data/inventorySetupIO';
 import { EQUIPMENT_PRESETS } from '../../data/playerPresets';
+import { getPresetsForEncounter } from '../../data/tilePackPresets';
 import { buildInfernoControls } from '../../encounters/inferno/controls';
 import { COLOSSEUM_START_WAVE_KEY } from '../../encounters/solHeredit/controls';
 import { SOL_HEREDIT_MODIFIERS } from '../../encounters/solHeredit/modifiers';
@@ -227,6 +228,38 @@ describe('EncounterPanel', () => {
 
     expect(screen.getByRole('checkbox', { name: 'Zuk Attacks' })).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Infinite Special Attack' })).toBeVisible();
+  });
+
+  it("offers the fight's tile packs under Tile markers, each switched on its own", () => {
+    const presets = getPresetsForEncounter('doom');
+    const onToggle = vi.fn();
+    render(
+      <EncounterPanel
+        {...panelProps({ encounterKind: 'doom' })}
+        tileMarkerPresets={{ presets, activeIds: ['doom_deep_delve'], onToggle }}
+      />,
+    );
+    const group = within(screen.getByRole('group', { name: 'Tile markers' }));
+    expect(group.getByRole('checkbox', { name: 'Sidewalk' })).toHaveAttribute('aria-checked', 'false');
+    expect(group.getByRole('checkbox', { name: 'Deep Delve' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(group.getByRole('checkbox', { name: 'Sidewalk' }));
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('doom_sidewalk');
+  });
+
+  it('shows the tile packs but locks them while a replay draws its own markers, and omits the group with none', () => {
+    const presets = getPresetsForEncounter('doom');
+    const { unmount } = render(
+      <EncounterPanel
+        {...panelProps()}
+        tileMarkerPresets={{ presets, activeIds: [], onToggle: vi.fn(), readOnly: true }}
+      />,
+    );
+    expect(
+      within(screen.getByRole('group', { name: 'Tile markers' })).getByRole('checkbox', { name: 'Sidewalk' }),
+    ).toBeDisabled();
+    unmount();
+    render(<EncounterPanel {...panelProps()} tileMarkerPresets={{ presets: [], activeIds: [], onToggle: vi.fn() }} />);
+    expect(screen.queryByRole('group', { name: 'Tile markers' })).toBeNull();
   });
 
   it('omits the Assists group when the encounter has no optional assists', () => {

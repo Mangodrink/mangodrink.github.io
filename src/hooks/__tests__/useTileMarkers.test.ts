@@ -23,6 +23,31 @@ describe('useTileMarkers', () => {
     clearTileMarkerStorage();
   });
 
+  it("switches another fight's pack from its setup, and shows the markers when one comes on", () => {
+    // The lobby is running; the Doom's setup is open over it.
+    const { result } = renderHook(() => useTileMarkers('lobby'));
+    act(() => result.current.toggleShowMarkers());
+    expect(result.current.showMarkers).toBe(false);
+    expect(result.current.presetsFor('doom').presets.map((preset) => preset.id)).toEqual([
+      'doom_sidewalk',
+      'doom_deep_delve',
+    ]);
+    expect(result.current.presetsFor('doom').activeIds).toEqual([]);
+
+    act(() => result.current.togglePresetFor('doom', 'doom_sidewalk'));
+    expect(result.current.presetsFor('doom').activeIds).toEqual(['doom_sidewalk']);
+    expect(result.current.showMarkers).toBe(true);
+    // The running fight's own packs are untouched.
+    expect(result.current.activePresetIds).toEqual([]);
+    // The Doom reads the same choice once it runs.
+    expect(renderHook(() => useTileMarkers('doom')).result.current.activePresetIds).toEqual(['doom_sidewalk']);
+
+    // Switching it off leaves the markers shown.
+    act(() => result.current.togglePresetFor('doom', 'doom_sidewalk'));
+    expect(result.current.presetsFor('doom').activeIds).toEqual([]);
+    expect(result.current.showMarkers).toBe(true);
+  });
+
   it('enables the Zuk Inferno preset on a fresh install', () => {
     const preset = getPresetById('zuk_inferno');
     expect(preset).toBeDefined();
