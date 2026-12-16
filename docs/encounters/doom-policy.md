@@ -70,9 +70,18 @@ at even odds. [Open question 6.]
 
 ### 9. Attacking on cooldown
 
-A demonbane or Eye of Ayak attack on a larva or volatile earth resets the player's attack delay. On the first
-tick of a melee charge that the player is set to attack him with a melee weapon, the cooldown under way is
-waived once, so the punish goes at once. [Open question 8.]
+A larva or a volatile earth is attacked while the player's attack delay runs (facts spec, "Demonic larvae"):
+the engine starts the attack whatever delay is left. What the attack then leaves:
+
+- demonbane or the Eye of Ayak, on a style the target takes: no delay of its own. The next attack comes when
+  the delay that was running allows, and no sooner than the tick after;
+- any other weapon on a style the target takes: its own delay from that tick, in place of the one running;
+- a style the larva prays against: the later of the two, so it never shortens the delay. That the game still
+  lets such an attack through the delay is our reading of "no longer reduces".
+
+So auto-attack fires at a larva on every tick until its death is on its way (policy 21). On the first tick of
+a melee charge that the player is set to attack him with a melee weapon, the cooldown under way is waived
+once, so the punish goes at once. [Open questions 8 and 24.]
 
 ### 10. The burrow's rocks, the rocks his runs break, and the slam's cover
 
@@ -142,8 +151,10 @@ replay, are the same whatever is drawn.
 ### 21. Holding fire on a larva already killed
 
 Once the player's hits in flight will kill a larva, the player's auto-attack holds fire on it until it is
-gone, keeping the target. The captures show no attack after a killing shot; how the game stops it is not
-known. [Open question 24.]
+gone, keeping the target; a volatile earth, which any hit takes, gets one shot. The captures show no attack
+after a killing shot, and each of the 17 nodes attacked in BL-D was attacked once; how the game stops it is
+not known. Without this, a target that is attacked through
+the delay would be shot again on every tick its killing shot is in the air. [Open question 24.]
 
 ### 22. The phase of his shot clock in a burrow
 
@@ -170,3 +181,20 @@ follows how its earlier delves were fought, which a run that starts on delve 8 d
 It is drawn from the run seed alone, a stream to each delve, so the fight's own rolls are the same whatever
 the floor opens with. It is the run's setup: read before the first tick, kept by a recording, and a new
 attempt draws it afresh. Its pools burn as his sprays' do. [Open question 26.]
+
+### 24. A larva's route
+
+A larva takes the first step of the path search's route to his centre tile each time it moves (facts spec,
+"Demonic larvae"), searched afresh from where it stands. Only the floor's edge and the standing rocks close a
+tile to it: not his footprint, another larva, a volatile earth or the player, none of which the captures show
+turning one. With no route to his centre it waits. While he is burrowed it steers for his centre as it is on
+that tick. [Open question 27.]
+
+### 25. The shield's true tile
+
+The earthen shield's 3 by 3 is outlined where the server has it: the tiles that cover the player, which its
+model, drawn between tiles as it walks, does not show. It is a practice aid (Shield true tile, listed with
+Infinite Health and the other aids), on by default, and it changes nothing in the fight. The Wiki's Plugins section suggests the
+same outline in the game (W-S: Better NPC Highlight, True Tile IDs, the earthen shield's 14715 among them).
+The player's own highlight entries are left alone. The Wiki's list also has the larvae and his burrowed form;
+those are not outlined by default.

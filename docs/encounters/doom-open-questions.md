@@ -74,11 +74,10 @@ hitsplat capped.
 ## 8. Attacking on cooldown
 
 W-S: larvae and volatile earth "may be attacked on attack cooldown", demonbane and the Eye of Ayak then
-incurring no delay; the melee punish "can be done whilst on attack cooldown" and overwrites it. The engine
-has no general "attack on cooldown". **Choice (policy 9):** a demonbane or Eye attack on a larva or the earth
-resets the player's attack delay after it; the punish waives the cooldown under way once per charge. **Would
-settle it:** a frame-stepped clip of a punish made on cooldown and of a blowpipe hitting larvae between bow
-shots. **Teaches** the fastest punish timing.
+incurring no delay; the melee punish "can be done whilst on attack cooldown" and overwrites it. Larvae and
+volatile earth are settled from the recordings (facts spec, "Demonic larvae"; policy 9). Open: the punish.
+**Choice (policy 9):** the punish waives the cooldown under way once per charge. **Would settle it:** a
+frame-stepped clip of a punish made on cooldown. **Teaches** the fastest punish timing.
 
 ## 9. The melee punish kill's holy water
 
@@ -177,12 +176,17 @@ rounding unread (policy 17). **Would settle it:** the server's rule, which no pe
 
 ## 24. Attack delay around larvae
 
-The packets show two attacks on consecutive ticks for a 2-hitpoint larva and none after the killing one, and
-W-L2 says the delay is paid on attacking the Doom. **Choice (policy 21):** an attack that leaves a larva
-alive costs no delay, the killing one costs the weapon's (none for demonbane or the Eye), and the player
-holds fire on a larva whose death is on its way. Open: whether the delay owed is paid only on the next attack
-on the Doom, and the November 2026 change for a style the larva prays against, which no capture covers.
-**Would settle it:** a capture after November 2026 attacking larvae of both kinds and the Doom right after.
+Settled from the recordings: a larva is attacked while the delay runs, demonbane and the Eye add none, and
+another weapon adds its own (facts spec). Open:
+
+- a style the larva prays against. W-L2 says only that it "no longer reduces the attack delay". **Choice
+  (policy 9):** the attack still goes through the delay and leaves the later of the two delays. No capture is
+  from after the November 2026 change, and Blert does not record which style a larva took;
+- how the game stops a second shot at a larva whose death is in the air (policy 21);
+- the bows' delays in the counts are their Rapid ones; Blert records no attack style.
+
+**Would settle it:** a capture after November 2026 attacking larvae of both kinds, with the right style and
+the wrong one, and the Doom right after. **Teaches** how fast larvae can be cleared between shots at him.
 
 ## 25. The phase of his burrow shots
 
@@ -198,6 +202,15 @@ normal-mode recordings' pool counts (four runs as delve 8 opened; ten delves for
 whether his sides in successive delves are independent, how the count spreads for players slower than the
 recorded ones, and the spread itself (5). **Would settle it:** more normal-mode recordings of delves 6 to 8
 with their acid tiles.
+
+## 27. Where larvae steer while he is burrowed
+
+While he stands still every larva step in the packets is the path search's to his centre (1,973 of 1,973).
+While he is burrowed 559 of 684 are, taking his centre as the packets last gave it; his place a tick or two
+earlier fits fewer (533, 494), and so do the other tiles on his footprint's diagonal (415 to 491). He moves several tiles a tick
+there and rocks fall and break around the larvae, so the order of his move, the rocks and a larva's step
+within a tick is the likely cause. **Choice (policy 24):** his centre as it is on the larva's tick. **Would
+settle it:** the server's order of those three within a tick.
 
 ## The most valuable missing observation
 

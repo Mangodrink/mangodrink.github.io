@@ -54,6 +54,7 @@ import type { Coordinate, MechanicsConfig } from '../types/simulation';
 import { BANDOS_KIND, DOOM_KIND, DUKE_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from './catalog';
 import { FIRST_COLOSSEUM_WAVE, LAST_COLOSSEUM_WAVE } from './colosseum/waves/waveTable';
 import { DOOM_SEQS } from './doom/constants';
+import { doomNpcHighlights } from './doom/trueTiles';
 import { DUKE_SEQS } from './duke/constants';
 import { OLM_SIDE_KEY } from './greatOlm/controls';
 import { FIRST_INFERNO_WAVE, INFERNO_PRACTICE_START_TILE, WAVE_67_JAD_TILE, ZUK_WAVE } from './inferno/constants';
@@ -389,7 +390,7 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
       tagline: 'Varlamore · Ruins of Mokhaiotl',
       setupContext: 'Delve 8',
       entryName: 'Delve 8 practice',
-      blurb: 'Delve 8 from its first tick, with a full loadout and a clean floor.',
+      blurb: 'Delve 8 from its first tick, with a full loadout, on the acid delves 6 and 7 leave.',
       wikiUrl: 'https://oldschool.runescape.wiki/w/Doom_of_Mokhaiotl/Strategies',
       portrait: {
         npcTypeId: DOOM_NPC_ID,
@@ -398,6 +399,8 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
         framing: { yaw: -25, pitch: -10, focusHeight: 0.6, span: 0.7 },
       },
     },
+    // The Shield true tile option.
+    npcHighlights: doomNpcHighlights,
   },
   {
     // The common scene: the cues are `encounter_visual`, and the render config (`encounters/renderConfigs.ts`)

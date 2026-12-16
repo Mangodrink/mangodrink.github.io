@@ -250,6 +250,7 @@ describe('notifyCreditedAttackStarted', () => {
       {
         info,
         contextKeys: [
+          'adjustPlayerAttackDelay',
           'despawnNpc',
           'pausePlayerAutoAttack',
           'resetPlayerAttackDelay',

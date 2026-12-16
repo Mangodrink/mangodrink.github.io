@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { CombatSystem } from '../../../core/combat/CombatSystem';
 import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
 import { doomLarvaState } from '../../../npcs/doom/actors';
 import type { Coordinate } from '../../../types/simulation';
 import { tileKey } from '../arena';
-import { DOOM_MESSAGES, DOOM_SHIELD_HP } from '../constants';
+import { DOOM_BOSS_ID as BOSS, DOOM_MESSAGES, DOOM_SHIELD_HP } from '../constants';
 import { DOOM_CLIPS } from '../DoomEncounter';
 import {
   attack,
@@ -33,6 +34,24 @@ const apart = (a: Coordinate, b: Coordinate) => Math.max(Math.abs(a[0] - b[0]), 
 /** His centre tile: the middle of his 5 by 5 footprint from (29, 35). */
 const CENTRE: Coordinate = [31, 37];
 const OWN_HP = Math.floor(SEEN.hitpoints * 0.7);
+
+const shotsAt = (rows: readonly DoomTraceRow[], id: string) =>
+  rows.filter((row) => row.playerShot?.target === id).map((row) => row.engineTick);
+/** The tick of the player's next shot at the Doom, stepping with the Doom as the target. */
+function nextDoomShot(run: DoomRun): number {
+  const first = run.step([attack()]);
+  if (first.playerShot?.target === BOSS) return first.engineTick;
+  const rows = run.stepUntil((row) => row.playerShot?.target === BOSS, 12);
+  return rows[rows.length - 1]!.engineTick;
+}
+/** The bow's own delay: the ticks between two shots running at the Doom. */
+function bowDelay(bow: number): number {
+  const run = startDoomRun({ seed: 4, mechanics: QUIET });
+  run.step([equip(bow)]);
+  for (let tick = 0; tick < 6; tick++) run.step();
+  const first = nextDoomShot(run);
+  return nextDoomShot(run) - first;
+}
 
 describe('demonic larvae outside the shield', () => {
   const withLarva = () => findRun({ mechanics: SAFE }, (row) => row.larvae.length > 0, 120);
@@ -77,37 +96,105 @@ describe('demonic larvae outside the shield', () => {
 });
 
 describe('attacking a larva', () => {
-  /** A run with a giant of `style` alive, the player holding the plain (not demonbane) Twisted bow. */
-  function withGiant(style: 'range' | 'magic') {
+  /** A run with a giant of `style` alive, the player holding `bow` with no attack delay left to run. */
+  function withGiant(style: 'range' | 'magic', bow: number = ITEM.twistedBow) {
     const found = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === style), 160);
     const target = found.rows[found.rows.length - 1]!.larvae.find((larva) => larva.style === style)!;
-    found.run.step([equip(ITEM.twistedBow)]);
+    found.run.step([equip(bow)]);
     // Long enough for whatever delay the bow came in with to run out.
     for (let tick = 0; tick < 6; tick++) found.run.step();
     return { run: found.run, id: target.id };
   }
-  const shotsAt = (rows: readonly DoomTraceRow[], id: string) =>
-    rows.filter((row) => row.playerShot?.target === id).map((row) => row.engineTick);
-
-  it('costs no attack delay with its own style until the killing shot, and the player holds fire once that is on its way', () => {
+  it('can be shot every tick whatever delay is running, and the player holds fire once the killing shot is on its way', () => {
     const { run, id } = withGiant('range');
     const first = run.step([attack({ id })]);
     const rows = [first, ...run.stepUntil(() => !run.world.getNpc(id)?.alive, 20)];
     for (let tick = 0; tick < 4; tick++) rows.push(run.step());
     const shots = shotsAt(rows, id);
-    // RSP-1164: the Bow of Faerdhinen fired on two ticks running at a 2-hitpoint larva, and no more. A giant has 4.
+    // W-S: "may be attacked on attack cooldown". RSP-1164: the Bow of Faerdhinen fired on two ticks running at a
+    // 2-hitpoint larva, and no more. A giant has 4, and a bow that is not demonbane takes 1 a shot.
     expect(shots).toEqual([0, 1, 2, 3].map((index) => first.engineTick + index));
     expect(run.world.getNpc(id)?.alive ?? false).toBe(false);
   });
 
-  it('keeps the weapon delay when the larva prays against the style', () => {
-    const { run, id } = withGiant('magic');
-    const first = run.step([attack({ id })]);
-    const rows = [first];
-    for (let tick = 0; tick < 8; tick++) rows.push(run.step());
-    const shots = shotsAt(rows, id);
-    expect(shots.length).toBeGreaterThanOrEqual(2);
-    expect(shots[1]! - shots[0]!).toBeGreaterThanOrEqual(5);
+  it('is shot while the delay of a shot at the Doom runs: the tick after it', () => {
+    const { run, id } = withGiant('range', ITEM.scorchingBow);
+    const doom = nextDoomShot(run);
+    const row = run.step([attack({ id })]);
+    expect(row.engineTick).toBe(doom + 1);
+    expect(row.playerShot?.target).toBe(id);
+  });
+
+  it('adds no delay with a demonbane bow: the next shot at the Doom comes when the last one at him allows', () => {
+    // BL: after demonbane or Eye attacks on larvae and volatile earth, the next shot at the Doom with the same bow
+    // came at the earlier shot's own delay or later, never sooner (46 of 46).
+    const delay = bowDelay(ITEM.scorchingBow);
+    const { run, id } = withGiant('range', ITEM.scorchingBow);
+    const doom = nextDoomShot(run);
+    // Two demonbane arrows kill a giant: the ticks after the shot at the Doom.
+    const larva = [run.step([attack({ id })]), run.step()];
+    expect(shotsAt(larva, id)).toEqual([doom + 1, doom + 2]);
+    expect(nextDoomShot(run)).toBe(doom + delay);
+  });
+
+  it('lets the next shot go the tick after a demonbane shot at a larva when no delay was running', () => {
+    const { run, id } = withGiant('range', ITEM.scorchingBow);
+    const larva = run.step([attack({ id })]);
+    expect(larva.playerShot?.target).toBe(id);
+    expect(nextDoomShot(run)).toBe(larva.engineTick + 1);
+  });
+
+  it("adds the bow's own delay with a bow that is not demonbane, from the shot at the larva", () => {
+    // W-S: "non-demonbane attacks incur the weapon's attack delay afterwards". BL: a Twisted bow shot at a volatile
+    // earth, then the Doom 5 ticks on (3 of 3).
+    const delay = bowDelay(ITEM.twistedBow);
+    const { run, id } = withGiant('range');
+    const doom = nextDoomShot(run);
+    const larva = run.step([attack({ id })]);
+    expect(larva.engineTick).toBe(doom + 1);
+    expect(larva.playerShot?.target).toBe(id);
+    expect(nextDoomShot(run)).toBe(larva.engineTick + delay);
+  });
+
+  it('does nothing to a larva praying against the style, and such a shot never shortens the delay', () => {
+    const adjust = vi.spyOn(CombatSystem.prototype, 'adjustLastAttackDelay');
+    try {
+      const delay = bowDelay(ITEM.scorchingBow);
+      const { run, id } = withGiant('magic', ITEM.scorchingBow);
+      const doom = nextDoomShot(run);
+      adjust.mockClear();
+      // The player may have a step to take first: the first shot at the larva is what counts.
+      const rows = [run.step([attack({ id })])];
+      while (rows[rows.length - 1]!.playerShot?.target !== id && rows.length < 4) rows.push(run.step());
+      const larva = rows[rows.length - 1]!;
+      expect(larva.playerShot?.target).toBe(id);
+      // Inside the delay the shot at the Doom left.
+      expect(larva.engineTick).toBeLessThan(doom + delay);
+      // W-L2: "no longer reduces the attack delay", demonbane or not: the later of the two delays stands.
+      expect(adjust.mock.calls.map((call) => call[2])).toEqual(['keep-longer']);
+      run.stepUntil((row) => row.messages.includes(DOOM_MESSAGES.larvaResists), 12);
+      expect(run.world.getNpc(id)?.vitals.hp).toBe(4);
+      expect(nextDoomShot(run)).toBeGreaterThanOrEqual(Math.max(doom + delay, larva.engineTick + delay));
+    } finally {
+      adjust.mockRestore();
+    }
+  });
+
+  it('waives the delay for demonbane on the right style and leaves it alone for a plain bow', () => {
+    const adjust = vi.spyOn(CombatSystem.prototype, 'adjustLastAttackDelay');
+    try {
+      const demonbane = withGiant('range', ITEM.scorchingBow);
+      adjust.mockClear();
+      demonbane.run.step([attack({ id: demonbane.id })]);
+      expect(adjust.mock.calls.map((call) => call[2])).toEqual(['waive']);
+
+      const plain = withGiant('range');
+      adjust.mockClear();
+      plain.run.step([attack({ id: plain.id })]);
+      expect(adjust.mock.calls).toEqual([]);
+    } finally {
+      adjust.mockRestore();
+    }
   });
 
   it('crawls one tile over two ticks (RSP: every larva step is a crawl)', () => {
@@ -422,6 +509,39 @@ describe('volatile earth and the earthen shield', () => {
     const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'shockwave'), 40, follow);
     expect(rows[rows.length - 2]!.earthenShield).not.toBeNull();
     expect(shockwave(rows)).toEqual([]);
+  });
+
+  it('a node is shot while the delay of a shot at the Doom runs, and once: the player holds fire on it', () => {
+    const { run } = toEarth();
+    const node = [...run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'))].sort(
+      (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+    )[0]!;
+    const doom = nextDoomShot(run);
+    const rows = [run.step([attack({ id: node.id })])];
+    for (let tick = 0; tick < 5; tick++) rows.push(run.step());
+    // W-S: volatile earth "may be attacked on attack cooldown". Any hit takes a node, so one shot is all it gets.
+    expect(shotsAt(rows, node.id)).toEqual([doom + 1]);
+  });
+
+  it.each([
+    // W-S: "demonbane attacks ... will not incur any attack delay": the delay of the shot at the Doom runs on.
+    { bow: ITEM.scorchingBow, name: 'a demonbane bow adds no delay', from: 'doom' as const },
+    // W-S: "Non-demonbane attacks incur the weapon's attack delay afterwards". BL: a Twisted bow at a node, then the
+    // Doom 5 ticks on (3 of 3).
+    { bow: ITEM.twistedBow, name: 'a plain bow adds its own delay', from: 'node' as const },
+  ])('after a shot at a node, $name', ({ bow, from }) => {
+    const delay = bowDelay(bow);
+    const { run } = toEarth();
+    run.step([equip(bow)]);
+    for (let tick = 0; tick < 6; tick++) run.step();
+    const node = [...run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'))].sort(
+      (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+    )[0]!;
+    const doom = nextDoomShot(run);
+    const shot = run.step([attack({ id: node.id })]);
+    expect(shot.playerShot?.target).toBe(node.id);
+    expect(shot.engineTick).toBe(doom + 1);
+    expect(nextDoomShot(run)).toBe((from === 'doom' ? doom : shot.engineTick) + delay);
   });
 
   it('the shield plays its death clip on its last tick, the tick after it stops at the first node', () => {

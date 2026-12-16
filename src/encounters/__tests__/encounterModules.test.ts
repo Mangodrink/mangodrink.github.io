@@ -207,7 +207,7 @@ describe('encounter registration invariants', () => {
       variantKinds: [],
       slug: 'doom',
       registered: true,
-      replayVersion: 4,
+      replayVersion: 5,
     });
     // Listed: the picker offers it. It has no lobby statue.
     expect(isEncounterListed('doom')).toBe(true);
@@ -232,6 +232,7 @@ describe('encounter registration invariants', () => {
       'doomStartingAcid',
       'doomAttacks',
       'doomLarvae',
+      'doomShieldTrueTile',
       'infiniteHealth',
       'infinitePrayer',
       'infiniteSpecialAttack',
@@ -244,6 +245,7 @@ describe('encounter registration invariants', () => {
       doomAttacks: true,
       doomLarvae: true,
       doomStartingAcid: 'delve8',
+      doomShieldTrueTile: true,
     });
     expect(controls?.defaultMechanicsConfig).not.toHaveProperty('doomStartDelve');
     expect(SLUG_TO_KIND.get('doom')).toBe('doom');

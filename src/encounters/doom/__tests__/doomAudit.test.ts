@@ -508,6 +508,135 @@ describe('demonic larvae (RSP, J-2025-08-06, J-2025-08-08)', () => {
   });
 });
 
+describe("a larva's way to him (RSP)", () => {
+  const addRock = (run: DoomRun, tile: Coordinate) =>
+    Reflect.apply(Reflect.get(run.encounter, 'addRock'), run.encounter, [tile]);
+  const sign = (value: number) => Math.sign(value);
+  /** The step open ground gives: straight along the longer way until the two are level, then diagonally. */
+  const openStep = (from: Coordinate, to: Coordinate): Coordinate => {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const along = Math.abs(dx) - Math.abs(dy);
+    return along === 0 ? [sign(dx), sign(dy)] : along > 0 ? [sign(dx), 0] : [0, sign(dy)];
+  };
+  /** Steps until the larva has moved off `from`, and returns the step it took. */
+  const nextStep = (run: DoomRun, id: string, limit = 6): Coordinate | null => {
+    const from = [...run.world.getNpc(id)!.position] as Coordinate;
+    for (let tick = 0; tick < limit; tick++) {
+      run.step();
+      const at = run.world.getNpc(id)?.position;
+      if (!at) return null;
+      if (at[0] !== from[0] || at[1] !== from[1]) return [at[0] - from[0], at[1] - from[1]];
+    }
+    return null;
+  };
+  /** A run in the shield phase with a one-tile larva walking, at least `least` tiles from his centre. */
+  const withSmallLarva = (least: number): { run: DoomRun; id: string } => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      const shield = toShield(run);
+      const before = new Set(shield.larvae.map((larva) => larva.id));
+      const rows = run.stepUntil((row) => row.larvae.some((larva) => !before.has(larva.id)), 12);
+      const row = rows[rows.length - 1]!;
+      const larva = row.larvae.find((entry) => !before.has(entry.id));
+      if (!larva || run.visuals().rocks.length > 0) continue;
+      if (apart(larva.tile, centreOf(row)) >= least) return { run, id: larva.id };
+    }
+    throw new Error('no run with a small larva far enough out');
+  };
+
+  it('in open ground goes straight along the longer way until the two are level, then in on the diagonal', () => {
+    // RSP: 1,954 of the 1,973 steps taken while he stood still; a rock on the route accounts for the rest.
+    let straight = 0;
+    let diagonal = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      let last = toShield(run);
+      // Every larva's every step through the shield phase, giants still walking included.
+      for (let tick = 0; tick < 30 && last.phase === 'shield'; tick++) {
+        const row = run.step();
+        const centre = centreOf(row);
+        for (const larva of row.larvae) {
+          const before = last.larvae.find((entry) => entry.id === larva.id);
+          if (!before || (before.tile[0] === larva.tile[0] && before.tile[1] === larva.tile[1])) continue;
+          if (row.rocks > 0 || last.rocks > 0) continue;
+          const step: Coordinate = [larva.tile[0] - before.tile[0], larva.tile[1] - before.tile[1]];
+          expect(step, `seed ${seed} tick ${row.engineTick} from ${before.tile}`).toEqual(
+            openStep(before.tile, centre),
+          );
+          if (step[0] !== 0 && step[1] !== 0) diagonal += 1;
+          else straight += 1;
+        }
+        last = row;
+      }
+    }
+    expect(straight).toBeGreaterThan(20);
+    expect(diagonal).toBeGreaterThan(5);
+  });
+
+  it('steps around a rock on its way as the path search does: west of one straight ahead to the north or south', () => {
+    // RSP: both larvae seen with a rock on the tile straight ahead to the north stepped west.
+    const { run, id } = withSmallLarva(5);
+    const row = run.step();
+    const centre = centreOf(row);
+    const from = [...run.world.getNpc(id)!.position] as Coordinate;
+    const ahead = openStep(from, centre);
+    addRock(run, [from[0] + ahead[0], from[1] + ahead[1]]);
+    const step = nextStep(run, id);
+    expect(step).not.toBeNull();
+    expect(step).not.toEqual(ahead);
+    // The search tries west, east, south, north, then the diagonals, and a diagonal step needs both of its
+    // straight halves open: beside a rock straight ahead the first way round is the earlier of the two sides.
+    if (ahead[0] === 0) expect(step).toEqual([-1, 0]);
+    else if (ahead[1] === 0) expect(step).toEqual([0, -1]);
+    else expect([ahead[0], 0].join() === step!.join() || [0, ahead[1]].join() === step!.join()).toBe(true);
+    // And it has not gone through the rock.
+    const now = run.world.getNpc(id)!.position;
+    expect([now[0], now[1]]).not.toEqual([from[0] + ahead[0], from[1] + ahead[1]]);
+  });
+
+  it('waits where rocks close every way to him', () => {
+    const { run, id } = withSmallLarva(5);
+    run.step();
+    const from = [...run.world.getNpc(id)!.position] as Coordinate;
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) if (dx !== 0 || dy !== 0) addRock(run, [from[0] + dx, from[1] + dy]);
+    expect(nextStep(run, id, 8)).toBeNull();
+    expect(run.world.getNpc(id)?.position).toEqual(from);
+  });
+
+  it('a giant keeps its 2 by 2 footprint clear of a rock: it goes round one its far side would meet', () => {
+    // RSP-1168: a giant walking east with a rock ahead on its upper row climbed two tiles to pass above it.
+    const found = findRun({ mechanics: SAFE }, (row) => row.larvae.length > 0 && row.rocks === 0, 200, 300);
+    const { run } = found;
+    const row = found.rows[found.rows.length - 1]!;
+    const centre = centreOf(row);
+    const { id } = row.larvae[0]!;
+    const from = [...run.world.getNpc(id)!.position] as Coordinate;
+    expect(run.world.getNpc(id)!.size).toBe(2);
+    const ahead = openStep(from, centre);
+    // A rock two steps on, on the footprint's far row or column: the south-west tile's own line stays clear.
+    const side: Coordinate = ahead[0] === 0 ? [1, 0] : ahead[1] === 0 ? [0, 1] : [0, 0];
+    const lead = (step: number): Coordinate => [
+      from[0] + ahead[0] * step + (ahead[0] > 0 ? 1 : 0) + side[0],
+      from[1] + ahead[1] * step + (ahead[1] > 0 ? 1 : 0) + side[1],
+    ];
+    const rock = lead(2);
+    addRock(run, rock);
+    const covered = (tile: Coordinate) =>
+      rock[0] >= tile[0] && rock[0] <= tile[0] + 1 && rock[1] >= tile[1] && rock[1] <= tile[1] + 1;
+    for (let move = 0; move < 6; move++) {
+      if (!nextStep(run, id)) break;
+      const at = run.world.getNpc(id);
+      if (!at?.alive) break;
+      expect(covered([at.position[0], at.position[1]]), `move ${move}`).toBe(false);
+    }
+    const end = run.world.getNpc(id)?.position;
+    // It got past: nearer him than where it started.
+    if (end) expect(apart([end[0], end[1]], centre)).toBeLessThan(apart(from, centre));
+  });
+});
+
 describe('what the game draws (RSP)', () => {
   it('opens with "Delve level: 8" in red', () => {
     const run = startDoomRun({ seed: 1, mechanics: QUIET });

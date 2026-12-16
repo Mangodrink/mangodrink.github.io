@@ -27,6 +27,7 @@ import {
   emitEncounterVisual,
   type NpcProjectileCue,
 } from '../../core/events/encounterVisual';
+import { findNpcExactTileRoute } from '../../core/npcRouteFinding';
 import type { NpcDefinitionCollection } from '../../core/npcs';
 import { VENOM_THRESHOLD } from '../../core/poison';
 import { mulberry32 } from '../../core/rng';
@@ -676,6 +677,12 @@ export class DoomEncounter implements Encounter {
     return {
       // W-S: "Attacks whilst charging are 100% accurate".
       playerAttackAlwaysAccurate: (attack, ctx) => attack.targetId === this.bossId && this.isCharging(ctx.tick),
+      // W-S: larvae and volatile earth "may be attacked on attack cooldown". BL-D: after a bow shot at the Doom,
+      // 55 of 74 next attacks on a larva and 7 of 11 on a volatile earth came sooner than the bow's delay.
+      playerAttackIgnoresDelay: (targetId, ctx) => {
+        const target = ctx.world.getNpc(targetId);
+        return !!target && target.alive && (isDoomLarva(target) || isDoomVolatileEarth(target));
+      },
       resolveTargetHitDamage: (hit, ctx) => {
         const launch = this.launches.get(hit.launchTick);
         const { target } = hit;
@@ -821,24 +828,26 @@ export class DoomEncounter implements Encounter {
     for (const tick of this.launches.keys()) if (tick < info.tick - 20) this.launches.delete(tick);
     const target = ctx.world.getNpc(info.targetId);
     if (!target) return;
-    const free = launch.demonbane || launch.eye;
     const larva = doomLarvaState(target);
-    if (larva) {
-      // W-L: an attack of a style the larva prays against keeps its delay (the November 2026 change). Otherwise
-      // an attack that leaves it alive costs no delay, so the player attacks again next tick (W-L "no attack
-      // delay"; RSP: 62 larvae killed by two hits of 1 on consecutive ticks, one in RSP-1164 by a Bow of
-      // Faerdhinen fired on two ticks running). The killing attack costs the weapon's delay unless it is
-      // demonbane or the Eye (W-S), and the player holds fire on a larva whose death is on its way (simulator
-      // policy 21; RSP-1164: no third shot after those two).
-      if (!free && !this.larvaTakes(larva, launch.style)) return;
-      const left =
-        this.larvaHpAfterIncoming(target, ctx, info.tick) - this.resolveLarvaHit(target, launch.style, launch);
-      if (left > 0 || free) ctx.resetPlayerAttackDelay();
-      if (left <= 0) ctx.pausePlayerAutoAttack(target.id, info.tick + DOOM_LARVA_KILL_HOLD_TICKS);
-      return;
+    const earth = isDoomVolatileEarth(target);
+    if (!larva && !earth) return;
+    // W-S: a larva or a volatile earth "may be attacked on attack cooldown" (`playerAttackIgnoresDelay`), and
+    // what delay the attack leaves depends on the weapon: "Non-demonbane attacks incur the weapon's attack delay
+    // afterwards, whereas demonbane attacks and the Eye of Ayak will not incur any attack delay". BL-D: after
+    // demonbane or Eye attacks on them the next shot at the Doom came at the earlier shot's own delay or later,
+    // never sooner (46 of 46); after a Twisted bow on a volatile earth, 5 ticks on (3 of 3).
+    if (larva && !this.larvaTakes(larva, launch.style)) {
+      // W-L2: an attack of a style the larva prays against "no longer reduces the attack delay".
+      ctx.adjustPlayerAttackDelay('keep-longer');
+    } else if (launch.demonbane || launch.eye) {
+      ctx.adjustPlayerAttackDelay('waive');
     }
-    // W-S: a demonbane or Eye of Ayak attack on a volatile earth incurs no attack delay.
-    if (isDoomVolatileEarth(target) && free) ctx.resetPlayerAttackDelay();
+    // The player holds fire on what this attack and those in flight will kill (simulator policy 21): any hit
+    // takes a volatile earth.
+    const dies =
+      earth ||
+      this.larvaHpAfterIncoming(target, ctx, info.tick) - this.resolveLarvaHit(target, launch.style, launch) <= 0;
+    if (dies) ctx.pausePlayerAutoAttack(target.id, info.tick + DOOM_LARVA_KILL_HOLD_TICKS);
   }
 
   /** A larva's hitpoints once the player's hits already in flight at it, launched before `tick`, have landed. */
@@ -1228,10 +1237,8 @@ export class DoomEncounter implements Encounter {
       if ((ctx.tick - larva.moveFromTick) % DOOM_LARVA_TICKS_PER_TILE !== 0) return [];
       // J-2025-08-08: a larva stays where it is while a hit that will kill it is on its way.
       if (this.killingHitIncoming(actor, ctx)) return [];
-      const [cx, cy] = this.centreOf(boss);
-      const [x, y] = actor.position;
-      if (x === cx && y === cy) return [];
-      return [{ npcId: actor.id, path: [[x + sign(cx - x), y + sign(cy - y)]], movementSpeed: 'crawl' }];
+      const step = this.larvaStep(actor.position, this.centreOf(boss), actor.size);
+      return step ? [{ npcId: actor.id, path: [step], movementSpeed: 'crawl' }] : [];
     }
     if (isDoomEarthenShield(actor) && this.earthenShield?.id === actor.id) {
       const shield = this.earthenShield;
@@ -1245,6 +1252,35 @@ export class DoomEncounter implements Encounter {
       return [{ npcId: actor.id, path: [[actor.position[0] + dx, actor.position[1] + dy]] }];
     }
     return [];
+  }
+
+  /**
+   * A larva's next tile: the first of the route the game's own path search finds from its tile to his centre,
+   * around the rocks, for a footprint of its size. RSP: every one of the 1,973 steps larvae took while he stood
+   * still is that search's (breadth first; west, east, south, north, then the diagonals), the giants' as 2 by 2.
+   * In open ground that is straight along the longer way until the two are level and then diagonally, so a larva
+   * comes in at a corner; "diagonally first" fits 1,016 of the 2,657 steps recorded. Null where no route leads
+   * there: the larva waits.
+   */
+  private larvaStep(from: Coordinate, centre: Coordinate, size: number): Coordinate | null {
+    const floor = new Set(doomFloorTiles());
+    const open = (x: number, y: number): boolean => {
+      const key = tileKey(x, y);
+      return floor.has(key) && !this.rocks.has(key);
+    };
+    const route = findNpcExactTileRoute({
+      source: from,
+      destination: centre,
+      size,
+      canOccupy: ([x, y], width) => {
+        for (let dx = 0; dx < width; dx++) for (let dy = 0; dy < width; dy++) if (!open(x + dx, y + dy)) return false;
+        return true;
+      },
+      // A one-tile diagonal step needs both of its straight halves open; a larger footprint only the tiles it
+      // newly covers, which `canOccupy` has checked.
+      canStep: ([x, y], [nx, ny], width) => width > 1 || x === nx || y === ny || (open(nx, y) && open(x, ny)),
+    });
+    return route.kind === 'exact' ? (route.steps[0] ?? null) : null;
   }
 
   processNpcTick(actor: NpcActor, ctx: EncounterContext, _mechanics: Partial<MechanicsConfig>): EncounterTickResult {

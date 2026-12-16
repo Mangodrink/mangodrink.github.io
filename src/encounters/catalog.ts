@@ -152,7 +152,10 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // a clean floor, play back only.
   // 4: a spray's acid lands as the packets have it, a chain out from his edge, so his rolls fall differently.
   // 1 to 3 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 4 },
+  // 5: larvae and volatile earth are attacked while the attack delay runs, a demonbane attack on them adding
+  // none and any other its own, and larvae take the path search's route to him, straight first and round the
+  // rocks. 1 to 4 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 5 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

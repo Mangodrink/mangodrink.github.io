@@ -9,6 +9,8 @@ export const DOOM_DESCRIPTION =
 export const DOOM_ATTACKS_KEY = 'doomAttacks';
 /** Mechanics key: demonic larvae. Off, none drop, in or out of the shield phase. */
 export const DOOM_LARVAE_KEY = 'doomLarvae';
+/** Mechanics key: the earthen shield's true tile, a practice aid on by default (simulator policy 25). */
+export const DOOM_SHIELD_TRUE_TILE_KEY = 'doomShieldTrueTile';
 /** Mechanics key: the acid on the floor as the run opens (simulator policy 23). */
 export const DOOM_STARTING_ACID_KEY = 'doomStartingAcid';
 
@@ -31,6 +33,7 @@ export function buildDoomControls(): EncounterControls {
       [DOOM_ATTACKS_KEY]: true,
       [DOOM_LARVAE_KEY]: true,
       [DOOM_STARTING_ACID_KEY]: DOOM_STARTING_ACID_DEFAULT,
+      [DOOM_SHIELD_TRUE_TILE_KEY]: true,
     },
     mechanicsToggles: [
       {
@@ -48,6 +51,14 @@ export function buildDoomControls(): EncounterControls {
       },
       { key: DOOM_ATTACKS_KEY, label: 'Doom attacks' },
       { key: DOOM_LARVAE_KEY, label: 'Demonic larvae' },
+      // On by default: the Wiki's Plugins section suggests it, and it is where the shield covers, not where its
+      // model is drawn. A display option, read by the scene alone.
+      {
+        key: DOOM_SHIELD_TRUE_TILE_KEY,
+        label: 'Shield true tile',
+        group: 'aid',
+        info: 'Outline the tiles the earthen shield covers, where the server has it this tick.',
+      },
     ],
     debugActions: [],
   };
