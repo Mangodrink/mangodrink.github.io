@@ -80,8 +80,10 @@ export function composeDoomArena(base: ArenaConfig, rocks: readonly Coordinate[]
  * can land on a tile: off the floor and under a rock it cannot. Where the first tile is not open nothing lands
  * there and the chain goes on from it (RSP: 20 of 20 sprays against a wall); each later landing is drawn among
  * the open tiles in its reach (RSP: 51 of 52 draws reaching past a wall landed on the floor; none landed on a
- * rock where 3.6 would have by chance), and one with none ends the spray (simulator policy 6). One rule for
- * the fight's sprays and the acid a run opens with.
+ * rock where 3.6 would have by chance), and one with none ends the spray (simulator policy 6). `avoid` is the
+ * tile the player stood on as the tick began: no draw lands on it (RSP: 0 of the 528 draws that had it in reach,
+ * where an even draw would put 22 there), though the first tile, which is not drawn, does (50 of 1,999 sprays).
+ * One rule for the fight's sprays and the acid a run opens with, which has no player to avoid.
  */
 export function doomSprayTiles(
   boss: Coordinate,
@@ -89,6 +91,7 @@ export function doomSprayTiles(
   count: number,
   random: () => number,
   open: (x: number, y: number) => boolean,
+  avoid: Coordinate | null = null,
 ): Coordinate[] {
   const { anchorFromCentre, reach } = DOOM_ACID_SPRAY;
   const half = Math.floor(DOOM_SIZE / 2);
@@ -100,8 +103,11 @@ export function doomSprayTiles(
     const within: Coordinate[] = [];
     for (let dx = -reach; dx <= reach; dx++) {
       for (let dy = -reach; dy <= reach; dy++) {
-        if ((dx !== 0 || dy !== 0) && open(around[0] + dx, around[1] + dy))
-          within.push([around[0] + dx, around[1] + dy]);
+        const x = around[0] + dx;
+        const y = around[1] + dy;
+        if (dx === 0 && dy === 0) continue;
+        if (avoid && avoid[0] === x && avoid[1] === y) continue;
+        if (open(x, y)) within.push([x, y]);
       }
     }
     const next = within[Math.floor(random() * within.length)];

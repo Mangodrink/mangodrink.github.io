@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EncounterGraphicCue, EncounterVisualEvent, NpcProjectileCue } from '../../core/events/encounterVisual';
 import type { GameEvent } from '../../core/events/types';
-import { DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../../encounters/doom/constants';
+import { DOOM_ORB_EVENT, DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../../encounters/doom/constants';
 import type { Coordinate } from '../../types/simulation';
 import { AudioEngine } from '../AudioEngine';
 import { coreAudioRules } from '../coreAudioRules';
@@ -114,6 +114,25 @@ describe('doomAudioRules (RSP)', () => {
     expect(sounds.filter((sound) => sound.id === 10301 && sound.delayMs === 900)).toHaveLength(4);
     expect(sounds.filter((sound) => sound.id === 10372 && sound.delayMs === 3200)).toHaveLength(4);
     expect(sounds.every((sound) => sound.channel === 'sfx')).toBe(true);
+  });
+
+  it('sounds each of his orbs by its style to the player alone, as the orb starts to fly', () => {
+    const { player, playSpy } = createPlayer();
+    const orb = (style: string, delayCycles: number) =>
+      ({ type: DOOM_ORB_EVENT, eventId: ++eventId, tick: 7, style, delayCycles }) as GameEvent;
+    // A standard attack's orb starts 55 cycles on; a burrowed shot's at once. Heard wherever the player stands.
+    player.onEvents([orb('range', 55), orb('magic', 55), orb('melee', 0)], [0, 0]);
+    expect(played(playSpy)).toEqual([
+      expect.objectContaining({ id: 10341, channel: 'sfx', volume: 1, delayMs: 1100 }),
+      expect.objectContaining({ id: 10375, channel: 'sfx', volume: 1, delayMs: 1100 }),
+      expect.objectContaining({ id: 10367, channel: 'sfx', volume: 1 }),
+    ]);
+    expect(played(playSpy)[2]).not.toHaveProperty('delayMs');
+    expect(DOOM_SOUNDS.orb).toEqual({ range: 10341, magic: 10375, melee: 10367 });
+    // Anything else under the event's name is ignored.
+    playSpy.mockClear();
+    player.onEvents([orb('typeless', 0)], [0, 0]);
+    expect(playSpy).not.toHaveBeenCalled();
   });
 
   it('stays silent for the graphics the server sends no sound with', () => {

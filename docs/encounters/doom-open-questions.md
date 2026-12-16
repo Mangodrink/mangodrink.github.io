@@ -212,6 +212,31 @@ there and rocks fall and break around the larvae, so the order of his move, the 
 within a tick is the likely cause. **Choice (policy 24):** his centre as it is on the larva's tick. **Would
 settle it:** the server's order of those three within a tick.
 
+## 28. The angles he is sent while burrowed
+
+Of 69 eyes in the packets, 64 came with an angle within a unit of the one from his centre to the tile his
+south-west corner would stop on, and of 59 angles sent after a run all were within a unit of the bearing to
+the player; exactly equal in 43 and 46 of them when the angle is cut short rather than rounded, so the game's
+arithmetic is neither. The other 5 eyes are unexplained. **Choice (policy 27):** the nearest unit. A unit is
+under a fifth of a degree: nothing a player can see.
+
+## 29. What a broken shield costs him
+
+The rule (4, and 1 for every two ticks his shielded form stood) fits the normal-mode recordings from 26 to 40
+ticks and one Leagues capture at 51. Open:
+
+- what the game counts. The ticks from his shielded form to the break fit; so would a count from the turn
+  that began the shield, or to the tick of the hit, with another constant;
+- whether it has a limit. One Leagues capture at delve 3 shows a hit of 50 that is not the player's, 7 ticks
+  after a shield that stood 97 ticks broke, where the rule gives 52; that player's relics could have dealt
+  it. Below delve 5, where no burrow follows, the picture is mixed: one normal-mode delve 4 shield fits the
+  rule, and a normal-mode delve 3 one and a Leagues delve 4 one show no such hit;
+- whether it can kill him. **Choice (policy 26):** no limit, and never his last hitpoint.
+
+**Would settle it:** normal-mode recordings of shields held past a minute, and of one broken with him at very
+low health. **Teaches** little: a player gains a few hitpoints of damage by stalling a phase that is costly to
+stall.
+
 ## The most valuable missing observation
 
 An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile

@@ -43,6 +43,8 @@ export function npcPrimarySpec(clip: AnimClipRef, options: TriggerAttackOptions 
         : normalizeDurationTicks(options.durationClientTicks ?? clipDurationTicks(clip)),
     delay: Math.max(0, Math.floor(options.delayClientTicks ?? 0)),
     replaces: options.interrupts === true,
+    // A looping clip sent again while it runs keeps running, unless its sequence's reply mode restarts it.
+    continues: clip.loops === true && options.durationClientTicks === undefined && clip.seqType.replyMode !== 1,
   };
 }
 
@@ -299,6 +301,17 @@ export class NpcAnimationController {
       return;
     }
     const spec = npcPrimarySpec(clip, signal);
+    // The same looping clip, already holding the slot: it plays on (`PrimarySpec.continues`).
+    const running = this.primaryTrack;
+    if (
+      spec.continues &&
+      !spec.replaces &&
+      running?.state === 'attack' &&
+      running.clip === clip &&
+      !this.isFinishedAttack(running)
+    ) {
+      return;
+    }
     this._turnReleaseCount = 0;
     this.setPrimary('attack', clip, primaryMode(clip), spec.duration, spec.delay);
   }

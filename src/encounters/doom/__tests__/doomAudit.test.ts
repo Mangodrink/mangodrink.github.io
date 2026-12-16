@@ -8,12 +8,15 @@ import { type EncounterVisualEvent, isEncounterVisualEvent } from '../../../core
 import { VENOM_THRESHOLD } from '../../../core/poison';
 import { npcDisplayName } from '../../../data/npcDisplayName';
 import {
+  DOOM_BURROWED_NPC_ID,
   DOOM_EARTHEN_SHIELD_NPC_ID,
   DOOM_GIANT_MAGIC_LARVA_NPC_ID,
   DOOM_GIANT_RANGE_LARVA_NPC_ID,
   DOOM_MAGIC_LARVA_NPC_ID,
   DOOM_MELEE_LARVA_NPC_ID,
+  DOOM_NPC_ID,
   DOOM_RANGE_LARVA_NPC_ID,
+  DOOM_SHIELDED_NPC_ID,
   DOOM_VOLATILE_EARTH_NPC_ID,
 } from '../../../npcs/doom/actors';
 import type { Coordinate } from '../../../types/simulation';
@@ -26,15 +29,18 @@ import {
   DOOM_CAR_SLAM_MAX_HIT,
   DOOM_CAR_SLAM_MIN_HIT,
   DOOM_DEBRIS_SPOTANIMS,
+  DOOM_ORB_EVENT,
   DOOM_RIPPLE_REACH_SQUARED,
   DOOM_RIPPLE_SPOTANIMS,
+  DOOM_SEQS,
   DOOM_SHAKE,
   DOOM_SLAM_RADIUS,
   DOOM_SPOTANIMS,
   DOOM_STRUCK_EVENT,
   DOOM_VICTORY_DELAY_TICKS,
 } from '../constants';
-import type { DoomEncounter } from '../DoomEncounter';
+import { DOOM_CLIPS, type DoomEncounter } from '../DoomEncounter';
+import { DOOM_RENDER_CONFIG } from '../renderConfig';
 import {
   attack,
   type DoomRun,
@@ -182,7 +188,8 @@ describe('when his hits land (RSP)', () => {
   it('a blast that reaches him burrowed takes 5 to 10, and his charge runs on', () => {
     const run = startDoomRun({ seed: 4, mechanics: QUIET });
     toBurrow(run);
-    run.step();
+    // Past the hit the broken shield costs him, two ticks after his burrowed form.
+    for (let tick = 0; tick < 3; tick++) run.step();
     const charge = run.state().charge!;
     const before = run.boss()!.vitals.hp;
     priv<{ kind: string; tick: number }[]>(run, 'hazards').push({
@@ -267,6 +274,68 @@ describe('acid blood (RSP)', () => {
       Array.from({ length: 4 }, () => [31, 47]),
     );
     expect(doomSprayTiles([29, 42], [0, 1], 4, cycle, () => false)).toEqual([]);
+  });
+
+  it("never draws the tile the player stood on as the tick began; the spray's fixed first tile still lands there", () => {
+    // RSP: 0 of the 528 draws with the player's tile in reach landed on it (an even draw would put 22 there); the
+    // first tile, which is not drawn, landed under the player in 50 of 1,999 sprays.
+    const floorTiles = new Set(doomFloorTiles());
+    const open = (x: number, y: number) => floorTiles.has(tileKey(x, y));
+    let turn = 0;
+    const cycle = () => (turn++ % 211) / 211;
+    // Facing south from (29, 35): the first tile is (31, 34), the second is drawn within two of (31, 33).
+    const avoid: Coordinate = [31, 32];
+    const without = new Set<string>();
+    const withAvoid = new Set<string>();
+    for (let draw = 0; draw < 211; draw++) {
+      const free = doomSprayTiles([29, 35], [0, -1], 2, cycle, open);
+      const kept = doomSprayTiles([29, 35], [0, -1], 2, cycle, open, avoid);
+      without.add(tileKey(...free[1]!));
+      withAvoid.add(tileKey(...kept[1]!));
+      expect(kept[0]).toEqual([31, 34]);
+    }
+    // All 24 tiles in reach come up without a player there, and the other 23 with one.
+    expect(without.size).toBe(24);
+    expect(without.has(tileKey(...avoid))).toBe(true);
+    expect(withAvoid.size).toBe(23);
+    expect(withAvoid.has(tileKey(...avoid))).toBe(false);
+    // On the first tile itself the player is no shelter.
+    expect(doomSprayTiles([29, 35], [0, -1], 4, cycle, open, [31, 34])[0]).toEqual([31, 34]);
+    for (let draw = 0; draw < 211; draw++) {
+      const tiles = doomSprayTiles([29, 35], [0, -1], 4, cycle, open, [31, 34]);
+      expect(tiles.slice(1)).not.toContainEqual([31, 34]);
+    }
+  });
+
+  it('sprays around a player standing in its reach, spray after spray', () => {
+    const first: Coordinate = [31, 34];
+    let runs = 0;
+    let drawsInReach = 0;
+    for (let seed = 1; seed <= 60 && runs < 4; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      // A delve that sprays south, the side the player arrives on.
+      if (run.state().acidDirection !== 'south') continue;
+      runs += 1;
+      let previous = run.step([walk(31, 32)]);
+      for (let tick = 0; tick < 150 && run.state().phase === 'normal'; tick++) {
+        // Kept well above the health his shield comes at, so the sprays go on.
+        setDoomHp(run, SEEN.hitpoints);
+        const stood = [...run.player.position] as Coordinate;
+        const row = run.step(previous.playerShot ? [] : [attack()]);
+        previous = row;
+        const landing = projectilesOf(run)
+          .filter((cue) => cue.spotAnimId === DOOM_SPOTANIMS.acidProjectile)
+          .map((cue) => (cue.target as { position: Coordinate }).position);
+        // Each spray's first tile is his own; no later one is the tile the player stood on as the tick began.
+        const drawn = landing.filter((tile) => tile[0] !== first[0] || tile[1] !== first[1]);
+        if (apart(stood, [31, 32]) <= 3) drawsInReach += drawn.length;
+        expect(drawn, `seed ${seed} tick ${row.engineTick}`).not.toContainEqual(stood);
+      }
+    }
+    expect(runs).toBe(4);
+    // Enough draws that an even one would have found the player's tile several times over.
+    expect(drawsInReach).toBeGreaterThan(150);
   });
 
   it('lands the tick after the hit that sprayed it, from blood projectiles that splash where they fall', () => {
@@ -638,6 +707,26 @@ describe("a larva's way to him (RSP)", () => {
 });
 
 describe('what the game draws (RSP)', () => {
+  it('cues the charge loop on every tick of a charge, a clip his three forms keep looping between cues', () => {
+    // RSP: the loop clip on every tick of a charge (1,367 of 1,367 a tick apart). C: it is one tick long and loops
+    // itself, so the game shows no break between them; declared looping, neither does the scene.
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const shield = toShield(run);
+    for (let tick = 0; tick < 6; tick++) {
+      const row = run.step();
+      expect(row.engineTick).toBe(shield.engineTick + tick + 1);
+      expect(clipsOf(run)).toContain(DOOM_CLIPS.chargeLoop);
+    }
+    const forms = DOOM_RENDER_CONFIG.preloadNpcTypes!.filter((type) =>
+      [DOOM_NPC_ID, DOOM_SHIELDED_NPC_ID, DOOM_BURROWED_NPC_ID].includes(type.npcTypeId),
+    );
+    expect(forms).toHaveLength(3);
+    for (const form of forms) {
+      expect(form.loopingAttackClips).toEqual([DOOM_CLIPS.chargeLoop]);
+      expect(form.attackClips?.[DOOM_CLIPS.chargeLoop]).toBe(DOOM_SEQS.beamChargeLoop);
+    }
+  });
+
   it('opens with "Delve level: 8" in red', () => {
     const run = startDoomRun({ seed: 1, mechanics: QUIET });
     const first = run.step();
@@ -851,6 +940,57 @@ describe('what the game draws (RSP)', () => {
     toT0(run);
     killDoom(run);
     expect(graphicsOf(run).map((graphic) => graphic.spotAnimId)).toContain(DOOM_SPOTANIMS.despawn);
+  });
+});
+
+describe('the sound of his orbs (RSP)', () => {
+  /** The orb cues sent this tick: each orb's style and the cycles until it starts to fly. */
+  const orbsOf = (run: DoomRun): { style: string; delayCycles: number }[] =>
+    (run.engine.getLastTickEvents() as unknown as Record<string, unknown>[])
+      .filter((event) => event.type === DOOM_ORB_EVENT)
+      .map((event) => ({ style: String(event.style), delayCycles: Number(event.delayCycles) }));
+
+  it("sends one with each standard attack, timed to the orb's start, and none with a rock's own orbs", () => {
+    // RSP: 215 of 215 standard orbs (start 55) had their style's sound with a 55-cycle delay; none of the 260
+    // orbs that left a landed rock had one.
+    const seen = { standard: 0, rockOrbs: 0, styles: new Set<string>() };
+    for (const seed of [3, 6, 9]) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      for (let tick = 0; tick < 120 && run.state().phase === 'normal'; tick++) {
+        const row = run.step();
+        const standard = row.attacks.filter((entry) => entry.name === 'standard');
+        expect(orbsOf(run), `seed ${seed} tick ${row.engineTick}`).toEqual(
+          standard.map((entry) => ({ style: entry.style, delayCycles: 55 })),
+        );
+        seen.standard += standard.length;
+        for (const entry of standard) seen.styles.add(String(entry.style));
+        seen.rockOrbs += projectilesOf(run).filter(
+          (cue) =>
+            standard.length === 0 &&
+            [DOOM_SPOTANIMS.projectileRange, DOOM_SPOTANIMS.projectileMagic].includes(cue.spotAnimId as never),
+        ).length;
+      }
+    }
+    expect(seen.standard).toBeGreaterThan(10);
+    expect(seen.styles.size).toBeGreaterThanOrEqual(2);
+    // Orbs flew from landed rocks on ticks with no cue at all.
+    expect(seen.rockOrbs).toBeGreaterThan(0);
+  });
+
+  it('sends one at once with each shot of his burrowed form (RSP: 77 of 77)', () => {
+    const run = startDoomRun({ seed: 9, mechanics: QUIET });
+    toBurrow(run);
+    let shots = 0;
+    for (let tick = 0; tick < 120 && run.state().phase === 'burrow'; tick++) {
+      const row = run.step();
+      const dash = row.attacks.filter((entry) => entry.name === 'dash');
+      expect(orbsOf(run), `tick ${row.engineTick}`).toEqual(
+        dash.map((entry) => ({ style: entry.style, delayCycles: 0 })),
+      );
+      shots += dash.length;
+    }
+    expect(shots).toBeGreaterThan(0);
   });
 });
 

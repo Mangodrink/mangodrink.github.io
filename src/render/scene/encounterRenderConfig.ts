@@ -51,7 +51,7 @@ export interface EncounterNpcTypeRenderConfig {
    */
   holdFinishedClips?: boolean;
   /**
-   * Keys of `attackClips` that play on as their cache sequence loops them (`frameStep`: the tail it loops back over, -1 holding the last frame) until a clip that outranks them, or the death clip, replaces them, rather than ending after one play. For a sequence the server sends once and the client keeps looping while the next one is due: between ticks the live view holds a snapshot until the next lands, and a one-play clip would drop the NPC into its idle there. The sequence's `maxLoops` is not modeled, so the encounter must cue the clip that ends one.
+   * Keys of `attackClips` that play on as their cache sequence loops them (`frameStep`: the tail it loops back over, -1 holding the last frame) until a clip that outranks them, or the death clip, replaces them, rather than ending after one play. For a sequence the server sends once and the client keeps looping while the next one is due: between ticks the live view holds a snapshot until the next lands, and a one-play clip would drop the NPC into its idle there. The sequence's `maxLoops` is not modeled, so the encounter must cue the clip that ends one. A cue for such a clip while it is already playing leaves it playing, as the game does for a sequence sent again (unless its reply mode, seq opcode 11, is 1): an encounter may cue it on every tick, as a server that sends it every tick does.
    */
   loopingAttackClips?: readonly string[];
   /**

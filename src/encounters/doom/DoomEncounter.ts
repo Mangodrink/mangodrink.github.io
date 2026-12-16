@@ -112,6 +112,7 @@ import {
   DOOM_LARVA_TICKS_PER_TILE,
   DOOM_MELEE_CHARGE_TICKS,
   DOOM_MESSAGES,
+  DOOM_ORB_EVENT,
   DOOM_PURPLE,
   DOOM_QUIET_BEFORE_WAVES_TICKS,
   DOOM_RED,
@@ -125,6 +126,7 @@ import {
   DOOM_ROCK_SPLIT_HEIGHT,
   DOOM_SECOND_ROCK_DELAY_TICKS,
   DOOM_SHAKE,
+  DOOM_SHIELD_BREAK_HIT,
   DOOM_SHIELD_CHARGE_TICKS,
   DOOM_SHIELD_FIRST_LARVA_TICKS,
   DOOM_SHIELD_HP,
@@ -255,6 +257,8 @@ type Hazard =
   | { readonly kind: 'blast'; readonly tick: number; readonly min: Coordinate; readonly max: Coordinate }
   /** What a blast that reached him does to the Doom, a tick after the blast. */
   | { readonly kind: 'blastDoom'; readonly tick: number }
+  /** What a broken shield costs him (`DOOM_SHIELD_BREAK_HIT`). */
+  | { readonly kind: 'shieldBreak'; readonly tick: number; readonly damage: number }
   | { readonly kind: 'direct'; readonly tick: number; readonly damage: number; readonly source: string };
 
 /** One attack the Doom started. `rock-projectile` is a projectile leaving a landed rock. */
@@ -511,6 +515,8 @@ export class DoomEncounter implements Encounter {
   } | null = null;
   /** The last tick his being struck sounded: it sounds once a tick, however many splats land (RSP). */
   private struckTick = -1;
+  /** The player's tile as the tick began: where no acid is drawn to (`doomSprayTiles`). */
+  private tickStartTile: Coordinate | null = null;
   private attackLog: DoomAttackRecord[] = [];
   /** Holy water splashes still to land: each restores its share and clears acid around its tile. */
   private pendingSplashes: {
@@ -621,6 +627,7 @@ export class DoomEncounter implements Encounter {
     this.stage = 'arrival';
     this.phase = 'normal';
     this.struckTick = -1;
+    this.tickStartTile = null;
     this.bossSpawnTick = DOOM_APPEAR_DELAY_TICKS;
     this.killTick = null;
     this.nextAttackTick = this.bossSpawnTick + DOOM_FIRST_ATTACK_DELAY_TICKS;
@@ -707,6 +714,7 @@ export class DoomEncounter implements Encounter {
         return { kind: 'damage', damage: hit.damage };
       },
       onTickStart: (ctx) => {
+        this.tickStartTile = [ctx.player.position[0], ctx.player.position[1]];
         const due = this.pendingSplashes.filter((splash) => splash.tick <= ctx.tick);
         if (due.length === 0) return null;
         this.pendingSplashes = this.pendingSplashes.filter((splash) => splash.tick > ctx.tick);
@@ -1018,6 +1026,8 @@ export class DoomEncounter implements Encounter {
         }
       } else if (hazard.kind === 'blastDoom') {
         this.blastDoom(ctx);
+      } else if (hazard.kind === 'shieldBreak') {
+        this.shieldBreakHit(hazard.damage, ctx);
       } else {
         damages.push({ baseDamage: hazard.damage, attackType: 'typeless', source: hazard.source });
       }
@@ -1443,6 +1453,9 @@ export class DoomEncounter implements Encounter {
     const none: EncounterTickResult = { environmentalDamages: [] };
     const player = ctx.world.getPlayer();
     if (this.stage !== 'fight' || !boss.alive || !player?.alive) return none;
+    // The engine turns a standing NPC to its target before its turn; while he holds an angle (`turnTo`), the
+    // facing published with it keeps to that angle.
+    if (boss.actionFacing !== undefined) boss.facing = boss.actionFacing;
     const attacks: NpcAttackRequest[] = [];
 
     // A rock's own projectiles leave it as it lands.
@@ -1571,6 +1584,7 @@ export class DoomEncounter implements Encounter {
       this.config.standardFlightTicks,
     );
     this.noteAttack('standard', style, ctx.tick, ctx.tick + this.config.standardFlightTicks);
+    ctx.tickEvents.emit({ type: DOOM_ORB_EVENT, style, delayCycles: DOOM_STANDARD_PROJECTILE.startCycles });
     emitEncounterVisual(ctx.tickEvents, {
       animations: [{ actorId: this.bossId, clipId: DOOM_CLIPS.standard, delayCycles: 0 }],
       projectiles: [
@@ -1835,6 +1849,20 @@ export class DoomEncounter implements Encounter {
     this.shieldStartTick = ctx.tick;
   }
 
+  /**
+   * What a broken shield costs him (`DOOM_SHIELD_BREAK_HIT`): a hitsplat on his burrowed form and the sound of
+   * his being struck, and no acid, since he is burrowed. Simulator policy 26: it never takes his last hitpoint.
+   */
+  private shieldBreakHit(damage: number, ctx: EncounterContext): void {
+    const boss = ctx.world.getNpc(this.bossId);
+    if (!boss?.alive || this.stage !== 'fight' || this.phase !== 'burrow') return;
+    const dealt = Math.min(damage, boss.vitals.hp - 1);
+    if (dealt <= 0) return;
+    boss.vitals = { ...boss.vitals, hp: boss.vitals.hp - dealt };
+    ctx.tickEvents.emit({ type: 'hitsplat_spawned', targetId: boss.id, amount: dealt, hitsplatType: 'damage' });
+    this.struck(boss, ctx.tick, ctx);
+  }
+
   private shieldTurn(boss: NpcActor, ctx: EncounterContext): void {
     if (!this.larvaeEnabled || this.nextShieldLarvaTick === null || ctx.tick < this.nextShieldLarvaTick) return;
     const [soonest, latest] = DOOM_SHIELD_LARVA_SPACING;
@@ -1862,6 +1890,15 @@ export class DoomEncounter implements Encounter {
     // form; 1 broken, the clip on the break tick; 36 fired, the clip two ticks after the fire clip;
     // BL-A, BL-B: the shield's health at zero to the burrowed form, 5, 2 of 2).
     const start = fired ? ctx.tick + DOOM_BURROW_AFTER_SHIELD_BEAM_TICKS : (this.shieldBreakTick ?? ctx.tick);
+    if (!fired && this.shieldStartTick !== null) {
+      const { afterTicks, base, ticksPerPoint } = DOOM_SHIELD_BREAK_HIT;
+      const stood = Math.max(0, start - this.shieldStartTick);
+      this.hazards.push({
+        kind: 'shieldBreak',
+        tick: start + afterTicks,
+        damage: base + Math.floor(stood / ticksPerPoint),
+      });
+    }
     this.shieldBreakTick = null;
     this.startBurrow(boss, ctx, start, start + DOOM_BURROWED_FORM_TICKS);
   }
@@ -1899,6 +1936,8 @@ export class DoomEncounter implements Encounter {
     if (burrow.startTick !== null && ctx.tick >= burrow.startTick) {
       burrow.startTick = null;
       this.cue(ctx, DOOM_CLIPS.burrow, DOOM_SPOTANIMS.burrow);
+      // RSP: his facing target is cleared with the burrow clip. He keeps the way he looked: at the player.
+      this.turnTo(boss, this.bearingTo(boss, ctx.playerPos));
       // RSP: the camera shakes from the burrow clip to his burrowed form (31 of 31).
       this.shake(ctx.tick, DOOM_SHAKE.burrowTicks);
       // Rocks fall as he starts to burrow: the cover for his slams (W-S), on his own tiles too. Never on the
@@ -1947,6 +1986,9 @@ export class DoomEncounter implements Encounter {
     if (!burrow) return [];
     const attacks: NpcAttackRequest[] = [];
     const afterDash = burrow.shotAfterDashTick === ctx.tick;
+    // RSP: the tick after a run's last step he turns to where the player stood as that tick began, and holds it
+    // until the next eye (59 of 60 runs; the angle 59 of 59).
+    if (afterDash) this.turnTo(boss, this.bearingTo(boss, ctx.playerPos));
     if (burrow.dashStartTick !== null || afterDash) {
       // W-S: from delve 6 he fires as he moves, "1-3 standard attacks depending on distance travelled". RSP (43 of
       // 45 dashes in burrows that fired): one every second tick on a clock kept for the whole burrow, on the
@@ -1963,6 +2005,7 @@ export class DoomEncounter implements Encounter {
         );
         if (attack) attacks.push(attack);
         this.noteAttack('dash', style, ctx.tick, ctx.tick + DOOM_CAR_PROJECTILE_FLIGHT_TICKS);
+        ctx.tickEvents.emit({ type: DOOM_ORB_EVENT, style, delayCycles: DOOM_FLAT_PROJECTILE.startCycles });
         emitEncounterVisual(ctx.tickEvents, {
           animations: [],
           projectiles: [
@@ -2033,6 +2076,9 @@ export class DoomEncounter implements Encounter {
     // Drawn where his centre will stop, which is the eye itself unless the floor ends first: its spawn graphic
     // and, 60 cycles on, its telegraph (RSP: 69 of 69).
     burrow.eye = [x + 2, y + 2];
+    // RSP: as the eye appears he turns toward the tile his south-west corner will stop on, read from his centre,
+    // so two tiles off the line he then runs unless it runs north-east or south-west (64 of 69 eyes).
+    this.turnTo(boss, this.bearingTo(boss, [x, y]) ?? facingAngle([0, 0], step));
     this.graphics(ctx, [
       this.tileGraphic(DOOM_SPOTANIMS.dashTelegraphSpawn, burrow.eye),
       this.tileGraphic(DOOM_SPOTANIMS.dashTelegraph, burrow.eye, DOOM_EYE_TELEGRAPH_DELAY_CYCLES),
@@ -2062,6 +2108,9 @@ export class DoomEncounter implements Encounter {
     this.cue(ctx, DOOM_CLIPS.dash, DOOM_SPOTANIMS.burrowedMovement);
     const steps = burrow.path.splice(0, this.config.dashSpeed);
     const last = steps[steps.length - 1];
+    // RSP: on each tick of a run he is moved facing along it (the forced move's angle, 60 of 60 runs).
+    const first = steps[0];
+    if (first) this.turnTo(boss, facingAngle(boss.position, first));
     // W-S: he tramples a player in his way. Every tile of the tick's run counts, not only where it ends.
     const [px, py] = ctx.playerPos;
     const inWay = steps.some(([x, y]) => px >= x && px < x + DOOM_SIZE && py >= y && py < y + DOOM_SIZE);
@@ -2155,6 +2204,10 @@ export class DoomEncounter implements Encounter {
     this.phase = 'normal';
     this.charge = null;
     boss.npcTypeId = DOOM_NPC_ID;
+    // RSP: he faces the player again as he comes up (the facing target is set with the emerge clip).
+    delete boss.actionFacing;
+    const player = ctx.world.getPlayer();
+    if (player) this.face(boss, player);
     this.nextAttackTick = ctx.tick + DOOM_ATTACK_AFTER_SURFACING_TICKS;
     this.cue(ctx, DOOM_CLIPS.emerge, DOOM_SPOTANIMS.emerge);
     // BL-A, BL-B: the rocks left under him go as he comes up.
@@ -2408,6 +2461,7 @@ export class DoomEncounter implements Encounter {
       this.config.acidTiles,
       this.random,
       open,
+      this.tickStartTile,
     );
     for (const tile of landings) {
       this.pendingAcid.push({ key: tileKey(tile[0], tile[1]), tick: ctx.tick + DOOM_ACID_LAND_TICKS });
@@ -2619,6 +2673,22 @@ export class DoomEncounter implements Encounter {
   private face(boss: NpcActor, player: PlayerActor): void {
     const angle = facingAngle(this.centrePoint(boss), [player.position[0] + 0.5, player.position[1] + 0.5]);
     if (angle !== null) boss.facing = angle;
+  }
+
+  /**
+   * Turns him to a fixed angle and holds it, in place of following the player: what he does from the burrow clip
+   * until he surfaces (RSP: his facing target is cleared with the burrow clip and set again as he emerges, and
+   * between them he is sent angles alone).
+   */
+  private turnTo(boss: NpcActor, angle: number | null): void {
+    if (angle === null) return;
+    boss.facing = angle;
+    boss.actionFacing = angle;
+  }
+
+  /** The angle from his centre to a tile's centre. */
+  private bearingTo(boss: NpcActor, [x, y]: Coordinate): number | null {
+    return facingAngle(this.centrePoint(boss), [x + 0.5, y + 0.5]);
   }
 
   /** One of his clips, with the spotanim the game sends with it where there is one, both `delayCycles` late. */

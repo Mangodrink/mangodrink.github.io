@@ -236,6 +236,14 @@ export const DOOM_BURROW_ROCKS: readonly [number, number] = [15, 16];
  */
 export const DOOM_BURROW_AFTER_SHIELD_BEAM_TICKS = 2;
 export const DOOM_BURROWED_FORM_TICKS = 5;
+/**
+ * A broken shield costs him health: one hit `afterTicks` after the shield's health runs out (two ticks after his
+ * burrowed form appears), of `base` plus one for every `ticksPerPoint` ticks his shielded form had stood when it
+ * broke. BL-D, normal mode: 8 of the 10 shields broken at delves 4 to 8 (17 to 24 after 26 to 40 ticks), the
+ * other two 6 and 8 higher, a larva's blast's worth; none after a shield that ended with his beam (3 of 3).
+ * RSP-1164 delve 5: 29 after 51 ticks, a hitsplat that is not the player's, with the sound of his being struck.
+ */
+export const DOOM_SHIELD_BREAK_HIT = { afterTicks: 7, base: 4, ticksPerPoint: 2 } as const;
 export const DOOM_BURROW_ROCKS_STAND_TICKS = 1;
 /**
  * How often a turn is a Rock Throw (simulator policy 3, from the delve 8 recordings outside the shockwave
@@ -585,7 +593,10 @@ export const DOOM_ROCK_LAUNCH_PROJECTILE = {
  *   burrow's rumble (10303 at once, 10301 45 cycles on and 10372 160 on), sent once for each batch of up to
  *   four falling rocks (four at delve 8: 7 of 7 burrows; eight at delve 5, six at 6 and 7, three past 8). Its
  *   10303 is sent with `loops=5` and plays once here, as the Leviathan's rumble does: the audio player has no
- *   looping.
+ *   looping;
+ * - and, to the player alone, each orb of his as it leaves him, by its style, timed to the orb's own start:
+ *   55 cycles on for a standard attack's (215 of 215) and at once for a burrowed shot's (77 of 77). The orbs
+ *   that leave a landed rock have none (0 of 260).
  */
 export const DOOM_SOUNDS = {
   struck: { id: 10345, range: 9 },
@@ -602,9 +613,12 @@ export const DOOM_SOUNDS = {
   ],
   /** Falling rocks to each sending of the rumble. */
   burrowRocksPerRumble: 4,
+  orb: { range: 10341, magic: 10375, melee: 10367 },
 } as const;
 /** A semantic event for his being struck, with where the sound comes from: his centre. */
 export const DOOM_STRUCK_EVENT = 'doom_struck';
+/** A semantic event for an orb of his own leaving him: its style and the cycles until it starts to fly. */
+export const DOOM_ORB_EVENT = 'doom_orb';
 
 /** Chat lines (RSP-3340, RSP-3343, with their colours). */
 export const DOOM_MESSAGES = {

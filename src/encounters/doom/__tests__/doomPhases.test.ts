@@ -226,6 +226,71 @@ describe('the demonic shield', () => {
     });
   });
 
+  describe('what a broken shield costs him (BL-D, RSP-1164)', () => {
+    /** Breaks the shield `wait` ticks into it and returns the ticks of his shielded and his burrowed form. */
+    function breakAfter(run: DoomRun, wait: number): { shielded: number; burrowed: number } {
+      const shielded = toShield(run).engineTick;
+      // A demonbane arrow now and then keeps his beam from firing while the shield stands.
+      let last: DoomTraceRow | null = null;
+      for (let tick = 0; tick < wait; tick++) last = run.step(tick % 8 === 0 && !last?.playerShot ? [attack()] : []);
+      setDoomHp(run, 2);
+      run.stepUntil(
+        (row) => row.phase === 'burrow',
+        40,
+        (row) => (row === null || row.playerShot === null ? [attack()] : []),
+      );
+      // The player lets him be from here: a walk to their own tile drops the attack.
+      const [px, py] = run.player.position;
+      const stopped = run.step([walk(px, py)]);
+      const rows = [stopped, ...run.stepUntil((row) => row.bossForm === 14709, 10)];
+      return { shielded, burrowed: rows.find((row) => row.bossForm === 14709)!.engineTick };
+    }
+
+    it.each([
+      4, 21, 40,
+    ])('one hit two ticks after his burrowed form: 4, and 1 for every two ticks the shield stood (broken %i ticks in)', (wait) => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      const { shielded, burrowed } = breakAfter(run, wait);
+      // He is burrowed five ticks after the shield breaks (facts spec): the hit comes seven after it.
+      const broke = burrowed - 5;
+      const before = run.boss()!.vitals.hp;
+      const first = run.step();
+      expect(first.bossHitsplats).toEqual([]);
+      const hit = run.step();
+      const cost = 4 + Math.floor((broke - shielded) / 2);
+      expect(hit.engineTick).toBe(broke + 7);
+      expect(hit.bossHitsplats).toEqual([cost]);
+      expect(run.boss()!.vitals.hp).toBe(before - cost);
+      // It sounds as any hit on him does, and sprays no acid: he is burrowed.
+      expect(run.engine.getLastTickEvents().filter((event) => event.type === 'doom_struck')).toHaveLength(1);
+      const acid = run.visuals().acid.length;
+      for (let tick = 0; tick < 3; tick++) expect(run.step().bossHitsplats).toEqual([]);
+      expect(run.visuals().acid.length).toBe(acid);
+    });
+
+    it('costs him nothing when his beam ends the shield (BL-D: 3 of 3)', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      toShield(run);
+      // Left alone the charge fires and the shield ends unbroken.
+      const rows = run.stepUntil((row) => row.bossForm === 14709, 40);
+      expect(rows.some((row) => row.attacks.some((entry) => entry.name === 'beam'))).toBe(true);
+      const before = run.boss()!.vitals.hp;
+      for (let tick = 0; tick < 6; tick++) expect(run.step().bossHitsplats).toEqual([]);
+      expect(run.boss()!.vitals.hp).toBe(before);
+    });
+
+    it('never takes his last hitpoint', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      breakAfter(run, 21);
+      setDoomHp(run, 3);
+      run.step();
+      const hit = run.step();
+      expect(hit.bossHitsplats).toEqual([2]);
+      expect(run.boss()!.vitals.hp).toBe(1);
+      expect(run.state().phase).toBe('burrow');
+    });
+  });
+
   it('resists everything but demonbane, which also restarts his charge', () => {
     const run = startDoomRun({ seed: 4, mechanics: QUIET });
     toShield(run);

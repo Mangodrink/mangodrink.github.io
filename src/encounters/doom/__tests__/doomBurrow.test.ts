@@ -141,6 +141,96 @@ describe('his eye', () => {
   });
 });
 
+describe('where he looks while burrowed (RSP)', () => {
+  /** The game's angle from one point to another: 0 south, 512 west, 1024 north, 1536 east. */
+  const angle = (from: readonly [number, number], to: readonly [number, number]): number =>
+    (Math.round(Math.atan2(-(to[0] - from[0]), -(to[1] - from[1])) * (2048 / (2 * Math.PI))) + 2048) % 2048;
+  const centreOf = (tile: Coordinate): [number, number] => [tile[0] + 2.5, tile[1] + 2.5];
+  const tileCentre = (tile: Coordinate): [number, number] => [tile[0] + 0.5, tile[1] + 0.5];
+
+  it('holds an angle instead of following the player: his run as the eye appears, along it as he runs, the player the tick after', () => {
+    const { run } = burrowed(9);
+    // The player keeps moving, so an angle that followed them would change every tick.
+    const spots: Coordinate[] = [
+      [24, 30],
+      [38, 30],
+      [38, 44],
+      [24, 44],
+    ];
+    let held = run.boss()!.actionFacing;
+    expect(held).toBeDefined();
+    let lastTile = [...run.boss()!.position] as Coordinate;
+    let lastEye = run.visuals().eye;
+    let ranLastTick = false;
+    const seen = { eye: 0, run: 0, after: 0, held: 0 };
+    for (let tick = 0; tick < 120 && run.state().phase === 'burrow'; tick++) {
+      const stood = [...run.player.position] as Coordinate;
+      const spot = spots[Math.floor(tick / 3) % spots.length]!;
+      run.step([walk(spot[0], spot[1])]);
+      if (run.state().phase !== 'burrow') break;
+      const boss = run.boss()!;
+      const tile = [...boss.position] as Coordinate;
+      const eye = run.visuals().eye;
+      const moved = tile[0] !== lastTile[0] || tile[1] !== lastTile[1];
+      if (moved) {
+        // Along his run: the forced move's own angle, one of the eight compass ways.
+        expect(boss.actionFacing, `tick ${tick} running`).toBe(
+          angle([0, 0], [Math.sign(tile[0] - lastTile[0]), Math.sign(tile[1] - lastTile[1])]),
+        );
+        seen.run += 1;
+      } else if (eye && !lastEye) {
+        // As the eye appears: toward the tile his south-west corner will stop on, read from his centre.
+        expect(boss.actionFacing, `tick ${tick} eye`).toBe(angle(centreOf(tile), tileCentre([eye[0] - 2, eye[1] - 2])));
+        seen.eye += 1;
+      } else if (ranLastTick) {
+        // The tick after his last step: where the player stood as that tick began.
+        expect(boss.actionFacing, `tick ${tick} after the run`).toBe(angle(centreOf(tile), tileCentre(stood)));
+        seen.after += 1;
+      } else {
+        expect(boss.actionFacing, `tick ${tick} held`).toBe(held);
+        seen.held += 1;
+      }
+      // What is drawn turns from the same angle.
+      expect(boss.facing).toBe(boss.actionFacing);
+      held = boss.actionFacing;
+      lastTile = tile;
+      lastEye = eye;
+      ranLastTick = moved;
+    }
+    expect(seen.eye).toBe(SEEN.runsPerBurrow);
+    expect(seen.after).toBe(SEEN.runsPerBurrow);
+    expect(seen.run).toBeGreaterThanOrEqual(SEEN.runsPerBurrow);
+    expect(seen.held).toBeGreaterThan(10);
+    // Up again, he follows the player as before.
+    expect(run.state().phase).toBe('normal');
+    expect(run.boss()!.actionFacing).toBeUndefined();
+  });
+
+  it('looks two tiles off the line of a run that is not north-east or south-west, as the eye appears', () => {
+    // RSP: from (3421, 6435) with the eye due south, ten tiles on, he was sent 53: the angle from his centre to
+    // the south-west corner of where he would stop, not the 0 of the run itself.
+    const run = startDoomRun({ seed: 9, mechanics: QUIET });
+    const place = Reflect.get(run.encounter, 'placeEye') as (
+      boss: unknown,
+      player: unknown,
+      burrow: unknown,
+      ctx: unknown,
+    ) => void;
+    const ctx = { tickEvents: { emit: () => undefined } };
+    const south = { position: [29, 37] as Coordinate, facing: 0, actionFacing: undefined as number | undefined };
+    const burrow = { path: [] as Coordinate[], destination: null as Coordinate | null, eye: null as Coordinate | null };
+    // The player six tiles due south of his centre: the eye four past them, ten tiles from where he stands.
+    place.call(run.encounter, south, { position: [31, 33] as Coordinate }, burrow, ctx);
+    expect(burrow.destination).toEqual([29, 27]);
+    // Within a unit of the angle the game sent: its own rounding is not known (open question 28).
+    expect(Math.abs(south.actionFacing! - 53)).toBeLessThanOrEqual(1);
+    // South-west, the offset lies along the run: the run's own angle.
+    const diagonal = { position: [33, 37] as Coordinate, facing: 0, actionFacing: undefined as number | undefined };
+    place.call(run.encounter, diagonal, { position: [31, 35] as Coordinate }, { ...burrow, path: [] }, ctx);
+    expect(diagonal.actionFacing).toBe(256);
+  });
+});
+
 describe('the Car Slam', () => {
   /** The same run to the end of his first run, then one choice: where to stand for its slam. */
   function toFirstSlam(seed: number) {

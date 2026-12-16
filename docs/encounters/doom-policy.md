@@ -198,3 +198,17 @@ Infinite Health and the other aids), on by default, and it changes nothing in th
 same outline in the game (W-S: Better NPC Highlight, True Tile IDs, the earthen shield's 14715 among them).
 The player's own highlight entries are left alone. The Wiki's list also has the larvae and his burrowed form;
 those are not outlined by default.
+
+### 26. What a broken shield costs him
+
+The hit a broken shield costs him (facts spec, "The demonic shield") follows the recordings' rule with no upper
+limit, counted from the first tick of his shielded form to the tick the shield's health runs out, and it never
+takes his last hitpoint. It lands on his burrowed form whatever the player is doing, sounds as any hit on him
+does, and sprays no acid, since he is burrowed. [Open question 29.]
+
+### 27. Where he looks while burrowed
+
+From the burrow clip to the first eye he keeps the angle to where the player stood as the clip began: the game
+clears his facing target there and sends no angle until the eye. Each angle after that is the facts spec's,
+computed to the nearest unit; the game's own are within a unit of that. The second sending of the eye's angle,
+two ticks after the first, is not made: it is the same angle. [Open question 28.]

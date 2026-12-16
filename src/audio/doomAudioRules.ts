@@ -1,5 +1,5 @@
 import { isEncounterVisualEvent } from '../core/events/encounterVisual';
-import { DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../encounters/doom/constants';
+import { DOOM_ORB_EVENT, DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../encounters/doom/constants';
 import type { Coordinate } from '../types/simulation';
 import { coordinateFrom, play, type SoundRule, silent, type TimedSound } from './EventAudioPlayer';
 
@@ -80,5 +80,16 @@ export const doomAudioRules: Record<string, SoundRule> = {
       });
     },
     preloadIds: [DOOM_SOUNDS.struck.id],
+  },
+  // An orb of his own leaving him: its style's sound to the player alone, as the orb starts to fly.
+  [DOOM_ORB_EVENT]: {
+    resolve: (event) => {
+      if (event.type !== DOOM_ORB_EVENT) return silent;
+      const style = 'style' in event ? event.style : undefined;
+      if (style !== 'range' && style !== 'magic' && style !== 'melee') return silent;
+      const delayCycles = 'delayCycles' in event && typeof event.delayCycles === 'number' ? event.delayCycles : 0;
+      return play(own(DOOM_SOUNDS.orb[style], delayCycles));
+    },
+    preloadIds: Object.values(DOOM_SOUNDS.orb),
   },
 };

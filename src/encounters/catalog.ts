@@ -155,7 +155,10 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 5: larvae and volatile earth are attacked while the attack delay runs, a demonbane attack on them adding
   // none and any other its own, and larvae take the path search's route to him, straight first and round the
   // rocks. 1 to 4 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 5 },
+  // 6: no acid is drawn onto the tile the player stood on, so his rolls fall differently; a broken shield costs
+  // him health as his burrowed form appears; and, burrowed, he holds an angle instead of following the player.
+  // 1 to 5 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 6 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(
