@@ -15,8 +15,8 @@ The code in this repository, run as the [README](./README.md) documents, is in s
 
 Not security issues:
 
-- **Inaccurate game mechanics.** Report them with the
-  [mechanic form](https://github.com/scimgg/scimgg/issues/new?template=mechanic.yml).
+- **Inaccurate game mechanics.** Report them with a
+  [playtest report](https://github.com/Mangodrink/mangodrink.github.io/issues/new?template=playtest.yml).
 - **Game content and other third-party material**, such as the game cache and anything generated
   from it. It is not ours to fix.
 - **Vulnerabilities in a dependency**, unless the way this repository uses it makes them
