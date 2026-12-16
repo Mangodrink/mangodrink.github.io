@@ -57,4 +57,6 @@ export interface DoomVisuals {
   readonly rockRotations?: readonly number[];
   /** The latest camera shake: it runs from tick `from` to just before tick `until`. */
   readonly shake?: { readonly from: number; readonly until: number } | null;
+  /** The earthen shield covered the player on this tick: the game tints them white for it. */
+  readonly shieldGlow?: boolean;
 }

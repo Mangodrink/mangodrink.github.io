@@ -28,8 +28,10 @@ delve 8", `doomRestart.test.ts`.
 
 ### 2. The prompt counts as dismissed on the opening tick
 
-In the game the Doom does not appear until the player advances the prompt or acts. Here he appears on the
-third tick of the delve (T0 = entry + 2), with the player still on the arrival tile. [Open question 17.]
+In the game the Doom does not appear until the player advances the prompt or acts, five ticks after the
+landing at the soonest. Here the prompt counts as dismissed at once, and a run's first tick is the first the
+player can act on, the second after the landing: he appears on the run's fourth tick (T0 = entry + 3), three
+ticks the player is free to move in. [Open question 17.]
 
 ### 3. His turns
 
@@ -54,7 +56,8 @@ An even draw from 14 to 27, on free floor away from him and the player. [Open qu
 Where a spray lands and how it burns follow the packets (facts spec). What they do not show is decided here:
 a first tile under a rock is treated as one off the floor is (nothing lands on it and the spray goes on from
 it); each later landing is an even draw among the open tiles in its reach; and one with no open tile in reach
-ends the spray. [Open question 5.]
+ends the spray. A pool's hit for a tick is judged before the player's own hits land, so a pool still burns on
+the tick his health runs out, where the game's does not. [Open question 5.]
 
 ### 7. Larvae
 
@@ -95,9 +98,12 @@ read, the eye goes south. [Open question 13.]
 
 ### 11. Waves and the earthen shield
 
-A wave is judged against the player's tile as the tick began and the earthen shield's footprint as his turn
-began, before the shield's own step: he acts first. The shield goes with the last wave, or the tick after the
-one after it reaches its destination. [Open question 11.]
+A wave is judged against the earthen shield's cover (facts spec): given on each of the shield's turns but the
+one it is removed on after arriving, to a player who began that tick under its footprint as it stood before its
+step, and lasting that tick and the next. The shield goes with the last wave, after its turn, so that tick
+still gives cover; or the tick after the one after it reaches its destination, which gives none. The white tint
+is drawn on the tick the cover is given and not on the tick it lasts into, as the packets have it.
+[Open question 11.]
 
 ### 12. Loadout substitutions
 
@@ -212,3 +218,10 @@ From the burrow clip to the first eye he keeps the angle to where the player sto
 clears his facing target there and sends no angle until the eye. Each angle after that is the facts spec's,
 computed to the nearest unit; the game's own are within a unit of that. The second sending of the eye's angle,
 two ticks after the first, is not made: it is the same angle. [Open question 28.]
+
+### 28. His clips for a volley of five waves
+
+The clips of a volley follow the two volleys the packets hold, both of three waves (facts spec, "What the game
+draws"): the charge and its loop are timed from the first wave, and the slam is sent two ticks before every
+wave. Delve 8's five waves take the same rule, the slam sent again on each wave's tick but the last. The camera's
+shake is left as it was. [Open question 30.]

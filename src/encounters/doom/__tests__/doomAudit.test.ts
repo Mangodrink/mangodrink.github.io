@@ -61,6 +61,7 @@ import {
   setDoomHp,
   toBurrow,
   toShield,
+  toSurface,
   toT0,
 } from './doomTestKit';
 import { DOOM_OBSERVED as SEEN } from './fixtures/doomObservations';
@@ -380,7 +381,7 @@ describe('acid blood (RSP)', () => {
     expect(run.visuals().acid).toContainEqual(tile);
   });
 
-  it('hits on the tick after the step into it and envenoms, then every tick while envenomed', () => {
+  it('hits on the tick after the step into it and envenoms, then every tick the player stays', () => {
     const run = startDoomRun({ seed: 5, mechanics: QUIET });
     toT0(run);
     const [px, py] = run.player.position;
@@ -403,16 +404,61 @@ describe('acid blood (RSP)', () => {
     expect(Math.min(...hits)).toBeLessThan(5);
   });
 
-  it('spares a player immune to poison, venom or not, once the step into it has hit them', () => {
+  it('spares a run across a pool that ends on clear floor, and hits one that stops on it', () => {
+    // RSP: 0 of 18 runs over a pool onto clear floor were hit the tick after, against 15 of 15 steps that ended on one.
     const run = startDoomRun({ seed: 5, mechanics: QUIET });
     toT0(run);
-    // An antipoison's immunity alone, which ordinary venom would get through (RSP: 2 of 19 such ticks hit).
-    run.player.poisonState = { ...run.player.poisonState, poisonVarp: -20 };
     const [px, py] = run.player.position;
     priv<Set<string>>(run, 'acid').add(tileKey(px + 1, py));
-    run.step([walk(px + 1, py)]);
+    const acidHits = (row: DoomTraceRow) => row.damage.filter((hit) => hit.source === 'DoomAcidBlood');
+    // Two tiles east in one tick, the pool the middle one.
+    const across = run.step([walk(px + 2, py)]);
+    expect(across.playerTile).toEqual([px + 2, py]);
+    for (let tick = 0; tick < 3; tick++) expect(acidHits(run.step())).toEqual([]);
+    expect(run.player.poisonState.poisonVarp).toBe(0);
+    // And back the same way, over it again.
+    expect(run.step([walk(px, py)]).playerTile).toEqual([px, py]);
+    for (let tick = 0; tick < 3; tick++) expect(acidHits(run.step())).toEqual([]);
+    // One tile, stopping on it: hit the tick after.
+    expect(run.step([walk(px + 1, py)]).playerTile).toEqual([px + 1, py]);
+    expect(acidHits(run.step())).toHaveLength(1);
+  });
+
+  it('hits a player immune to poison or venom every tick they stay too, and never envenoms them', () => {
+    // RSP, Grid Master, him up in his own form: 69 of 69 ticks an immune player began on a pool, his death's tick apart.
+    for (const immunity of [-20, -45]) {
+      const run = startDoomRun({ seed: 5, mechanics: QUIET });
+      toT0(run);
+      run.player.poisonState = { ...run.player.poisonState, poisonVarp: immunity };
+      const [px, py] = run.player.position;
+      priv<Set<string>>(run, 'acid').add(tileKey(px + 1, py));
+      run.step([walk(px + 1, py)]);
+      for (let tick = 0; tick < 6; tick++) {
+        const hits = run.step().damage.filter((hit) => hit.source === 'DoomAcidBlood');
+        expect(hits, `immunity ${immunity}, tick ${tick}`).toHaveLength(1);
+        expect(hits[0]!.damage).toBeGreaterThanOrEqual(DOOM_ACID_MIN_HIT);
+        expect(hits[0]!.damage).toBeLessThanOrEqual(DOOM_ACID_MAX_HIT);
+      }
+      expect(run.player.poisonState.poisonVarp).toBeLessThan(0);
+      // Off it: nothing more.
+      run.step([walk(px, py)]);
+      for (let tick = 0; tick < 3; tick++)
+        expect(run.step().damage.map((hit) => hit.source)).not.toContain('DoomAcidBlood');
+    }
+  });
+
+  it('does nothing before he appears or once he is dead (RSP: 0 of 178 ticks stood on a pool between delves)', () => {
+    const run = startDoomRun({ seed: 5, mechanics: QUIET });
+    const [px, py] = run.player.position;
+    priv<Set<string>>(run, 'acid').add(tileKey(px + 1, py));
+    const stood = run.step([walk(px + 1, py)]);
+    expect(stood.tick).toBeNull();
+    expect(stood.damage).toEqual([]);
+    // He appears on the run's fourth tick; from the next the pool the player stands on burns.
+    const before = run.stepUntil((row) => row.tick === 0, 12);
+    expect(before.flatMap((row) => row.damage)).toEqual([]);
     expect(run.step().damage.map((hit) => hit.source)).toContain('DoomAcidBlood');
-    expect(run.player.poisonState.poisonVarp).toBeLessThan(0);
+    killDoom(run);
     for (let tick = 0; tick < 4; tick++)
       expect(run.step().damage.map((hit) => hit.source)).not.toContain('DoomAcidBlood');
   });
@@ -722,9 +768,53 @@ describe('what the game draws (RSP)', () => {
     );
     expect(forms).toHaveLength(3);
     for (const form of forms) {
-      expect(form.loopingAttackClips).toEqual([DOOM_CLIPS.chargeLoop]);
+      expect(form.loopingAttackClips).toContain(DOOM_CLIPS.chargeLoop);
       expect(form.attackClips?.[DOOM_CLIPS.chargeLoop]).toBe(DOOM_SEQS.beamChargeLoop);
     }
+  });
+
+  it('charges 6 ticks before the first wave, loops from 4 before, slams 2 before each wave and returns to idle on the last', () => {
+    const run = startDoomRun({ seed: 12, mechanics: QUIET });
+    const surfaced = toSurface(run).at(-1)!.engineTick;
+    const first = surfaced + SEEN.earthAfterSurfacing + SEEN.shockwaveAfterEarth;
+    const waves = Array.from({ length: SEEN.shockwaves }, (_, index) => index * SEEN.shockwaveSpacing);
+    const volley: string[] = [DOOM_CLIPS.earth, DOOM_CLIPS.earthLoop, DOOM_CLIPS.slam, DOOM_CLIPS.slamReturn];
+    const cued: Record<string, number[]> = Object.fromEntries(volley.map((clip) => [clip, []]));
+    const slamSpot: number[] = [];
+    const ground: number[] = [];
+    const landed: number[] = [];
+    while (run.engine.currentTick < first + waves[waves.length - 1]! + 2) {
+      const row = run.step();
+      const at = row.engineTick - first;
+      for (const clip of clipsOf(run)) cued[clip]?.push(at);
+      if (graphicsOf(run).some((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.areaSlamBoss)) slamSpot.push(at);
+      if (graphicsOf(run).some((graphic) => DOOM_RIPPLE_SPOTANIMS.includes(graphic.spotAnimId))) ground.push(at);
+      if (row.attacks.some((entry) => entry.name === 'shockwave')) landed.push(at);
+    }
+    expect(landed).toEqual(waves);
+    // None as the earth appears: the first is the charge.
+    const { charge, loop, slam } = SEEN.shockwaveClipLeads;
+    expect(cued).toEqual({
+      [DOOM_CLIPS.earth]: [-charge],
+      [DOOM_CLIPS.earthLoop]: [-loop],
+      [DOOM_CLIPS.slam]: waves.map((wave) => wave - slam),
+      [DOOM_CLIPS.slamReturn]: [waves[waves.length - 1]],
+    });
+    expect(slamSpot).toEqual(waves.map((wave) => wave - slam));
+    // The ground goes up as each wave lands, two ticks into its slam.
+    expect(ground).toEqual(waves);
+    // C: the charge holds its end, its loop and the slam repeat, each until the next is sent; the return plays once.
+    const own = DOOM_RENDER_CONFIG.preloadNpcTypes!.find((type) => type.npcTypeId === DOOM_NPC_ID)!;
+    expect(own.attackClips).toMatchObject({
+      [DOOM_CLIPS.earth]: 12412,
+      [DOOM_CLIPS.earthLoop]: 12413,
+      [DOOM_CLIPS.slam]: 12414,
+      [DOOM_CLIPS.slamReturn]: 12415,
+    });
+    expect(own.loopingAttackClips).toEqual(
+      expect.arrayContaining([DOOM_CLIPS.earth, DOOM_CLIPS.earthLoop, DOOM_CLIPS.slam]),
+    );
+    expect(own.loopingAttackClips).not.toContain(DOOM_CLIPS.slamReturn);
   });
 
   it('opens with "Delve level: 8" in red', () => {

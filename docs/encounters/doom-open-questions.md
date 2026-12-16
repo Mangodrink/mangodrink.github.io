@@ -44,8 +44,10 @@ more volleys, or a rule tying the count to free floor.
 ## 5. Acid per hit (settled from the packets)
 
 Settled: four tiles a damage instance at delve 8, landing as a chain out from his edge (facts spec, "Acid
-blood"; RSP: 1,999 sprays and 4,129 chained landings, none outside the rule), and how it burns (the step's hit
-the tick after, then hits only while envenomed). The rule replaced a fitted strip, within his width and 7
+blood"; RSP: 1,999 sprays and 4,129 chained landings, none outside the rule), and how it burns: every tick a player begins on a pool, from the tick after the step
+onto it, whatever their immunity, and never for a tile only run across (facts spec; an earlier reading, that an
+immune player takes the step's hit alone, had counted ticks stood on pools between delves, where they do
+nothing). The rule replaced a fitted strip, within his width and 7
 tiles out, that about a third of the game's pools fell outside.
 
 Also from the packets: against a wall on his spray's side its first tile is off the floor, no projectile is
@@ -58,6 +60,11 @@ corner with 8 tiles open by the floor the simulator knows, suggests a bounded nu
 closed there that the simulator has open. **Choice (policy 6):** a rock on the first tile is treated as the
 wall is; each later tile is an even draw among the open ones. **Would settle it:** more sprays from the
 arena's corners, and one with a rock just outside his edge on his spray's side.
+
+Also open: the tick his health runs out, on which the game's pools do not hit (4 of 4) and the simulator's do
+(policy 6); and the demonic shield, where one Leagues capture has an envenomed player hit on both ticks stood
+in a pool and another an immune player on none of five, with relics that could explain either. The simulator's
+pools burn through the shield as they do outside it.
 
 ## 6. Larva spawns outside the shield phase
 
@@ -92,12 +99,14 @@ W-S: the Doom "will also charge faster at higher delve levels". Every transcript
 the melee charge on every delve, and the beam fires 13 ticks after the bar starts in all five fired charges.
 **Choice:** 13 ticks. **Would settle it:** a normal-mode delve 8 charge from start to beam in a clip.
 
-## 11. The earthen shield on its last tick
+## 11. The earthen shield's cover (mostly settled)
 
-The 24 July 2025 hotfix lengthened its protection by a tick; BL-A and BL-B show it gone on the tick of the
-last wave and RSP-1164 one tick after it idles at its destination. **Choice (policy 11):** a wave is judged
-against where the shield stood as his turn began, so the last wave is blocked and the shield goes with it.
-**Would settle it:** a clip of a player under a shield that reaches its destination one tick before a wave.
+The 24 July 2025 hotfix lengthened its protection by a tick. Settled from the recordings and the packets'
+tint (facts spec): the cover is given on the shield's turns to a player who began the tick under it, and lasts
+that tick and the next (77 of 77 waves). **Still thin:** that no cover is given on the tick the shield is
+removed after arriving rests on two cases (one recording, one capture), and that the last wave's tick still
+gives it on one. **Choice (policy 11):** as those cases have it. **Would settle it:** a clip of a player who
+steps under a shield on its last full tick, with a wave landing on the next.
 
 ## 12. A double-hitting weapon on one node
 
@@ -132,9 +141,11 @@ the numbering stays.
 
 ## 17. Where the player stands when he appears
 
-He appears three ticks after the player first acts (RSP-3343; W-S). The recordings' players had often walked
-by then. **Choice (policy 2):** the prompt counts as dismissed on the opening tick, so he appears with the
-player still on the arrival tile.
+He appears five ticks after the landing at the soonest, three after the first tick a landed player moved on
+(RSP: 117 of 182 delves; W-S), and later when the prompt is left up. The recordings' players had often walked
+by then. **Choice (policy 2):** the prompt counts as dismissed at once, so he appears on the run's fourth tick.
+What the packets do not show is why 65 delves took a tick or more longer: a prompt dismissed late, or a player
+who had not yet acted.
 
 ## 18. The owed Rock Throw with the player beside him
 
@@ -236,6 +247,14 @@ ticks and one Leagues capture at 51. Open:
 **Would settle it:** normal-mode recordings of shields held past a minute, and of one broken with him at very
 low health. **Teaches** little: a player gains a few hitpoints of damage by stalling a phase that is costly to
 stall.
+
+## 30. His clips for a volley at delve 8
+
+The charge, its loop, the slam two ticks before each wave and the return to idle are read from one Leagues
+capture's two volleys at delve 5, three waves each (6 of 6 waves). No capture holds a five-wave volley.
+**Choice (policy 28):** the same rule at five waves. The camera's shake is unchanged, though those volleys
+reset it a tick after the second and third waves and not after the first. **Would settle it:** a delve 8
+capture, or a frame-stepped clip, of a whole volley.
 
 ## The most valuable missing observation
 

@@ -90,6 +90,7 @@ import {
   DOOM_DELVE,
   DOOM_DELVE_8,
   DOOM_EARTH_CLIP_TO_GONE_TICKS,
+  DOOM_EARTHEN_SHIELD_COVER_LASTS_TICKS,
   DOOM_EARTHEN_SHIELD_LINGER_TICKS,
   DOOM_EXPLOSION_CLIP_DELAY_CYCLES,
   DOOM_EYE_TELEGRAPH_DELAY_CYCLES,
@@ -135,6 +136,7 @@ import {
   DOOM_SHIELD_MIN_ATTACKS,
   DOOM_SHIELD_TRANSITION_TICKS,
   DOOM_SHOCKWAVE_AFTER_EARTH_TICKS,
+  DOOM_SHOCKWAVE_CLIP_LEAD_TICKS,
   DOOM_SHOCKWAVE_MAX_HIT,
   DOOM_SHOCKWAVE_MIN_HIT,
   DOOM_SHOCKWAVE_SPACING_TICKS,
@@ -180,7 +182,9 @@ export const DOOM_CLIPS = {
   chargeCancel: 'chargeCancel',
   beam: 'beam',
   earth: 'earth',
+  earthLoop: 'earthLoop',
   slam: 'slam',
+  slamReturn: 'slamReturn',
   burrow: 'burrow',
   dash: 'dash',
   emerge: 'emerge',
@@ -498,6 +502,14 @@ export class DoomEncounter implements Encounter {
   private lateRocks: RockThrow[] = [];
   /** The earthen shield's south-west tile as the NPC band began: what a wave landing this tick is judged against. */
   private shieldAtBandStart: Coordinate | null = null;
+  /**
+   * The last tick the earthen shield covered the player: one of its turns the player began under it, where it
+   * stood before its step. The cover holds through the tick after (`DOOM_EARTHEN_SHIELD_COVER_LASTS_TICKS`), and
+   * the game tints the player white on the tick itself (the snapshot's `shieldGlow`).
+   */
+  private earthCoverTick: number | null = null;
+  /** His centre as this tick's move began, for the shots he fires while he runs. */
+  private centreBeforeMove: { tick: number; point: Coordinate } | null = null;
   /** A shockwave lands this tick. */
   private waveDue = false;
   private pendingEarthenShield: { at: Coordinate; destination: Coordinate } | null = null;
@@ -671,6 +683,8 @@ export class DoomEncounter implements Encounter {
     this.lateRocks = [];
     this.pendingEarthenShield = null;
     this.shieldAtBandStart = null;
+    this.earthCoverTick = null;
+    this.centreBeforeMove = null;
     this.waveDue = false;
     this.burrow = null;
     this.bandDamages = [];
@@ -1047,48 +1061,32 @@ export class DoomEncounter implements Encounter {
 
   /**
    * Acid blood (W-S: "up to 7 venom damage and envenom the player if they are not immune to venom"). From the
-   * packets (RSP, 151 ticks of players touching acid): a player hits it on the tick after stepping onto a pool
-   * (or a pool landing under them), 3 to 7 as a venom splat, which envenoms them unless they are immune to
-   * poison of either kind; then, while they stay in it, again every tick only while envenomed (12 of 14 such
-   * ticks; 2 of 48 for a player with any immunity, 0 of 29 for one immune to venom).
+   * packets (RSP): every tick a player begins on a pool hits them, 3 to 7 as a venom splat, from the tick after
+   * they step onto it (or it lands under them) for as long as they stay, whatever their immunity: with him up in
+   * his own form, 17 of 17 such ticks for an envenomed player and 69 of 69 for one immune to poison or venom
+   * (Grid Master), the tick his health runs out apart. It envenoms a player who is not immune. Only the tile a
+   * tick ends on counts: a run over a pool onto clear floor is never hit (0 of 18, against 15 of 15 that stopped
+   * on one). With no Doom up the pools do nothing (0 of 178 ticks stood on one between delves).
    */
   private acidHit(ctx: EncounterContext): EnvironmentalDamage | null {
     const player = ctx.world.getPlayer();
     const [px, py] = ctx.playerPos;
-    const here = tileKey(px, py);
     const last = this.acidTrack;
-    // The tiles crossed since the last check: a run's middle tile counts as a step too.
-    const crossed: string[] = [];
-    if (last && (last.tile[0] !== px || last.tile[1] !== py)) {
-      const dx = px - last.tile[0];
-      const dy = py - last.tile[1];
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === 2)
-        crossed.push(tileKey(last.tile[0] + Math.trunc(dx / 2), last.tile[1] + Math.trunc(dy / 2)));
-      crossed.push(here);
-    }
-    const onAcid = this.acid.has(here);
-    const stepped = crossed.some((key) => this.acid.has(key)) || (onAcid && last !== null && !last.onAcid);
+    const onAcid = this.acid.has(tileKey(px, py));
     this.acidTrack = { tile: [px, py], onAcid };
-    if (!player?.alive || this.stage !== 'fight') return null;
+    if (!player?.alive || this.stage !== 'fight' || !onAcid || last === null) return null;
     const poison = player.poisonState.poisonVarp;
-    if (stepped) {
-      return {
-        baseDamage: [DOOM_ACID_MIN_HIT, DOOM_ACID_MAX_HIT],
-        attackType: 'typeless',
-        source: 'DoomAcidBlood',
-        ...(poison >= 0 ? { applyPoison: VENOM_THRESHOLD } : {}),
-        hitsplatType: 'venom',
-      };
-    }
-    if (onAcid && last?.onAcid && poison >= VENOM_THRESHOLD) {
-      return {
-        baseDamage: [DOOM_ACID_MIN_HIT, DOOM_ACID_MAX_HIT],
-        attackType: 'typeless',
-        source: 'DoomAcidBlood',
-        hitsplatType: 'venom',
-      };
-    }
-    return null;
+    // Onto a pool from another tile, or a pool landing under a player who stood clear: envenomed afresh. One
+    // who stays is envenomed again only if the venom has left them without leaving them immune.
+    const stepped = !last.onAcid || last.tile[0] !== px || last.tile[1] !== py;
+    const envenoms = poison >= 0 && (stepped || poison < VENOM_THRESHOLD);
+    return {
+      baseDamage: [DOOM_ACID_MIN_HIT, DOOM_ACID_MAX_HIT],
+      attackType: 'typeless',
+      source: 'DoomAcidBlood',
+      ...(envenoms ? { applyPoison: VENOM_THRESHOLD } : {}),
+      hitsplatType: 'venom',
+    };
   }
 
   /** The acid a spray threw onto the floor, now that it lands; under a rock it waits for the rock to go. */
@@ -1175,8 +1173,8 @@ export class DoomEncounter implements Encounter {
       }
     }
 
-    // RSP: "Delve level: 8" in red as the delve opens, three ticks after the entry prompt and about four before
-    // he appears (125 of 127 delves); the practice start opens on its first tick (policy 2).
+    // RSP: "Delve level: 8" in red the tick after the landing, four ticks before he appears at the soonest (117
+    // of 182 delves). A run's first tick is the one after that, so it is sent on it (policy 2).
     if (this.stage === 'arrival' && !this.delveAnnounced) {
       this.delveAnnounced = true;
       message(ctx, `Delve level: ${DOOM_DELVE}`, DOOM_RED);
@@ -1225,15 +1223,32 @@ export class DoomEncounter implements Encounter {
       this.shockwaveTicks.shift();
       this.waveDue = true;
       this.noteAttack('shockwave', null, ctx.tick, ctx.tick);
-      // RSP-1164: the slam clip and its spotanim, the ground thrown up across his reach except on the rocks
-      // and the earthen shield (6 of 6 waves), and the camera shaking until the next wave.
-      this.cue(ctx, DOOM_CLIPS.slam, DOOM_SPOTANIMS.areaSlamBoss);
+      // RSP-1164: the ground thrown up across his reach except on the rocks and the earthen shield (6 of 6
+      // waves), and the camera shaking until the next wave. His slam for it began two ticks ago.
       const cover = this.shieldAtBandStart;
       const sheltered = (x: number, y: number) =>
         cover !== null && x >= cover[0] && x <= cover[0] + 2 && y >= cover[1] && y <= cover[1] + 2;
       this.throwUpGround(ctx, this.centreOf(boss), (x, y) => !this.rocks.has(tileKey(x, y)) && !sheltered(x, y));
       this.shake(ctx.tick, this.shockwaveTicks.length === 0 ? DOOM_SHAKE.lastWaveTicks : DOOM_SHAKE.waveTicks);
+      // RSP-1164: as the last wave lands he returns to his idle (2 of 2 volleys).
+      if (this.shockwaveTicks.length === 0) this.cue(ctx, DOOM_CLIPS.slamReturn);
     }
+    this.shockwaveClips(ctx);
+  }
+
+  /**
+   * His clips ahead of the waves (`DOOM_SHOCKWAVE_CLIP_LEAD_TICKS`): the charge and its loop before the first, and
+   * the slam with its spotanim two ticks before each, which for every wave but the first is the tick the wave
+   * before it lands.
+   */
+  private shockwaveClips(ctx: EncounterContext): void {
+    const next = this.shockwaveTicks[0];
+    if (next === undefined) return;
+    const lead = next - ctx.tick;
+    const first = this.earthSeenTick !== null && next === this.earthSeenTick + DOOM_SHOCKWAVE_AFTER_EARTH_TICKS;
+    if (lead === DOOM_SHOCKWAVE_CLIP_LEAD_TICKS.slam) this.cue(ctx, DOOM_CLIPS.slam, DOOM_SPOTANIMS.areaSlamBoss);
+    else if (first && lead === DOOM_SHOCKWAVE_CLIP_LEAD_TICKS.charge) this.cue(ctx, DOOM_CLIPS.earth);
+    else if (first && lead === DOOM_SHOCKWAVE_CLIP_LEAD_TICKS.loop) this.cue(ctx, DOOM_CLIPS.earthLoop);
   }
 
   moveNpc(actor: NpcActor, ctx: EncounterContext): NpcMovementRequest[] {
@@ -1309,6 +1324,13 @@ export class DoomEncounter implements Encounter {
       if (arrivedTick !== null && ctx.tick >= arrivedTick + DOOM_EARTHEN_SHIELD_LINGER_TICKS) {
         this.removeEarthenShield(ctx);
       } else {
+        // Its cover (`earthCoverTick`): judged on each of its turns but the one it goes on, from where the player
+        // stood as the tick began and where it stood before its step.
+        const cover = this.shieldAtBandStart;
+        const [px, py] = ctx.playerPos;
+        if (cover && px >= cover[0] && px <= cover[0] + 2 && py >= cover[1] && py <= cover[1] + 2) {
+          this.earthCoverTick = ctx.tick;
+        }
         // RSP-1164: its death clip on its last tick (2 of 2), whether it arrived or the last wave is next.
         const goesNext =
           (arrivedTick !== null && ctx.tick + 1 >= arrivedTick + DOOM_EARTHEN_SHIELD_LINGER_TICKS) ||
@@ -1332,9 +1354,9 @@ export class DoomEncounter implements Encounter {
     this.bandDamages = [];
     if (this.waveDue) {
       this.waveDue = false;
-      const [px, py] = ctx.playerPos;
-      const cover = this.shieldAtBandStart;
-      const covered = cover !== null && px >= cover[0] && px <= cover[0] + 2 && py >= cover[1] && py <= cover[1] + 2;
+      // The shield's cover holds through the tick after the one it was given on (`earthCoverTick`).
+      const covered =
+        this.earthCoverTick !== null && ctx.tick - this.earthCoverTick <= DOOM_EARTHEN_SHIELD_COVER_LASTS_TICKS;
       if (!covered) {
         damages.push({
           baseDamage: [DOOM_SHOCKWAVE_MIN_HIT, DOOM_SHOCKWAVE_MAX_HIT],
@@ -2006,12 +2028,15 @@ export class DoomEncounter implements Encounter {
         if (attack) attacks.push(attack);
         this.noteAttack('dash', style, ctx.tick, ctx.tick + DOOM_CAR_PROJECTILE_FLIGHT_TICKS);
         ctx.tickEvents.emit({ type: DOOM_ORB_EVENT, style, delayCycles: DOOM_FLAT_PROJECTILE.startCycles });
+        // RSP: a shot starts from his centre as the tick's move began, not where the move left him (51 of 51
+        // shots on ticks he moved). He is drawn gliding from there over the tick, so that is where he is seen.
+        const from = this.centreBeforeMove?.tick === ctx.tick ? this.centreBeforeMove.point : this.centrePoint(boss);
         emitEncounterVisual(ctx.tickEvents, {
           animations: [],
           projectiles: [
             {
               spotAnimId: this.projectileSpotAnim(style),
-              sourcePosition: this.centrePoint(boss),
+              sourcePosition: from,
               target: actorVisualTarget(player),
               startDelayCycles: DOOM_FLAT_PROJECTILE.startCycles,
               endDelayCycles: DOOM_CAR_PROJECTILE_FLIGHT_TICKS * 30,
@@ -2088,6 +2113,7 @@ export class DoomEncounter implements Encounter {
   /** His step for the tick: a dash starts on its own tick (BL-A, BL-B: his tile changes on the dash tick). */
   private moveBurrowed(boss: NpcActor, ctx: EncounterContext): NpcMovementRequest[] {
     const burrow = this.burrow;
+    this.centreBeforeMove = { tick: ctx.tick, point: this.centrePoint(boss) };
     if (this.phase !== 'burrow' || !burrow || this.stage !== 'fight') return [];
     const player = ctx.world.getPlayer();
     if (!player) return [];
@@ -2245,8 +2271,8 @@ export class DoomEncounter implements Encounter {
       { length: this.config.shockwaves },
       (_, index) => seenTick + DOOM_SHOCKWAVE_AFTER_EARTH_TICKS + index * DOOM_SHOCKWAVE_SPACING_TICKS,
     );
+    // His clips for the volley wait for its waves (`shockwaveClips`): none is sent as the earth appears.
     this.noteAttack('earth', null, ctx.tick, this.shockwaveTicks[0] ?? ctx.tick);
-    this.cue(ctx, DOOM_CLIPS.earth);
   }
 
   private spawnVolatileEarth(boss: NpcActor, ctx: EncounterContext): void {
@@ -2774,6 +2800,7 @@ export class DoomEncounter implements Encounter {
       acidRotations: acid.map((key) => this.rotations.get(`acid:${key}`) ?? 0),
       rockRotations: rocks.map(([key]) => this.rotations.get(`rock:${key}`) ?? 0),
       shake: this.shakes.length > 0 ? { ...this.shakes[this.shakes.length - 1] } : null,
+      shieldGlow: this.earthCoverTick === ctx.tick,
     };
     return { kind: DOOM_KIND, state, visuals };
   }

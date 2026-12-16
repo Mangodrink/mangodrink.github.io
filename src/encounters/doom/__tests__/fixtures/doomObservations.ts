@@ -73,13 +73,21 @@ export const DOOM_OBSERVED = {
   quietBeforeWaves: 6,
   /** BL: 58 of 58 gaps. */
   shockwaveSpacing: 2,
+  /**
+   * RSP-1164, 2 of 2 volleys and 6 of 6 waves: his charge clip this many ticks before the first wave lands, its loop,
+   * and the slam with its spotanim before every wave; his return to idle on the last wave's tick.
+   */
+  shockwaveClipLeads: { charge: 6, loop: 4, slam: 2 },
   /** W-S; BL: waves in a complete delve 8 volley, 8 of 8. */
   shockwaves: 5,
   /** RSP-3343: kill to burrow hole, and to the Doom's removal. */
   holeAfterKill: 5,
   removedAfterKill: 7,
-  /** RSP-3343: the Doom added three ticks after the delve opens. */
-  appearAfterLanding: 3,
+  /**
+   * RSP: the Doom added five ticks after the landing at the soonest (117 of 182 delves, none sooner), three after
+   * the first tick a landed player moved on (60 of those 117, none sooner): the fourth tick of a run here.
+   */
+  appearAfterLanding: 4,
   /** RSP, delve 8 and deeper: blood projectiles a damage instance, 527 of 527 sprays. */
   acidTilesPerSpray: 4,
   /** RSP, delves 3 to 8 and deeper: a spray's first projectile lands this far from his centre, on the delve's side, 1,999 of 1,999. */

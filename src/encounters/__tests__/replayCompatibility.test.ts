@@ -1278,7 +1278,9 @@ const SCENARIOS: readonly Scenario[] = [
   },
   {
     // Delve 8 from its first tick: shots, prayer switches through his opening attacks, and the
-    // Practice pane's kill, which ends the run with the burrow hole and the victory.
+    // Practice pane's kill, which ends the run with the burrow hole and the victory. From doom=7 he appears
+    // on tick 4, a tick later than before, so the script's clicks are each a tick later than they were under
+    // doom=1 to 6: a click on tick 4 would find no one to attack.
     id: 'doom/delve-8-opening',
     kind: 'doom',
     mechanics: { infiniteHealth: true },
@@ -1287,13 +1289,13 @@ const SCENARIOS: readonly Scenario[] = [
     startPosition: doomArrivalTile(),
     // A bow that needs no ammunition; without cache stats it shoots from beside him.
     equipment: { weapon: BOW_OF_FAERDHINEN },
-    ticks: 40,
+    ticks: 41,
     script: {
-      4: { actions: [attack(DOOM_BOSS_ID)] },
-      9: { actions: [protect(PrayerType.ProtectMagic)] },
-      13: { actions: [protect(PrayerType.ProtectRange)] },
-      17: { actions: [protect(PrayerType.ProtectMelee)] },
-      30: { actions: [{ type: 'setBossHp', hp: 0 }] },
+      5: { actions: [attack(DOOM_BOSS_ID)] },
+      10: { actions: [protect(PrayerType.ProtectMagic)] },
+      14: { actions: [protect(PrayerType.ProtectRange)] },
+      18: { actions: [protect(PrayerType.ProtectMelee)] },
+      31: { actions: [{ type: 'setBossHp', hp: 0 }] },
     },
     verify(run) {
       expectExchange(run, /^doom-boss$/);

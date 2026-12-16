@@ -158,7 +158,10 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 6: no acid is drawn onto the tile the player stood on, so his rolls fall differently; a broken shield costs
   // him health as his burrowed form appears; and, burrowed, he holds an angle instead of following the player.
   // 1 to 5 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 6 },
+  // 7: he appears a tick later, on the run's fourth tick; the earthen shield's cover lasts the tick after it is
+  // given; acid hits only where a tick ends, not a tile run across, and every tick a player stays on it whatever
+  // their immunity. 1 to 6 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 7 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

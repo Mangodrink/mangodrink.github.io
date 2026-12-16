@@ -367,8 +367,10 @@ describe('the demonic shield', () => {
     acid.add(tileKey(px, py));
     acid.add(tileKey(px + 1, py));
     const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
-    expect(rows.flatMap((row) => row.damage)).toEqual([]);
-    // The grace ends as his burrowed form appears: stepping into acid hurts again, on the tick after the step.
+    expect(rows.slice(0, -1).flatMap((row) => row.damage)).toEqual([]);
+    // The grace ends as his burrowed form appears: the pool under the player burns again from that tick, and
+    // stepping onto the next one hurts on the tick after the step.
+    expect(rows[rows.length - 1]!.damage.map((entry) => entry.source)).toEqual(['DoomAcidBlood']);
     run.step([walk(px + 1, py)]);
     expect(run.step().damage.map((entry) => entry.source)).toContain('DoomAcidBlood');
   });
@@ -574,6 +576,167 @@ describe('volatile earth and the earthen shield', () => {
     const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'shockwave'), 40, follow);
     expect(rows[rows.length - 2]!.earthenShield).not.toBeNull();
     expect(shockwave(rows)).toEqual([]);
+  });
+
+  describe("the shield's cover (W-E; BL-D; RSP)", () => {
+    const inside = (tile: Coordinate, shield: Coordinate | null) =>
+      shield !== null &&
+      tile[0] >= shield[0] &&
+      tile[0] <= shield[0] + 2 &&
+      tile[1] >= shield[1] &&
+      tile[1] <= shield[1] + 2;
+    /**
+     * A shield raised to be walking as the first wave lands: the node furthest from the player's is shot at once,
+     * the player's own `delay` ticks after the earth appears, and the player follows the shield until `until`.
+     */
+    const walking = (seed: number, delay: number, until: (seen: number) => number) => {
+      const { run, seen } = toEarth(seed);
+      const nodes = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'));
+      const second = [...nodes].sort(
+        (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+      )[0]!;
+      const first = [...nodes].sort(
+        (a, b) => apart(b.position, second.position) - apart(a.position, second.position),
+      )[0]!;
+      const firstTile = [...first.position] as Coordinate;
+      run.step([attack({ id: first.id })]);
+      run.stepUntil(() => !run.world.getNpc(first.id)?.alive, 20);
+      if (run.engine.currentTick < seen + delay) run.stepUntil((row) => row.engineTick >= seen + delay, 30);
+      run.step([attack({ id: second.id })]);
+      const raised = run.stepUntil((row) => row.earthenShield !== null, 12);
+      let last = raised[raised.length - 1]!;
+      const rows = [last];
+      while (last.engineTick < until(seen) && last.earthenShield) {
+        last = run.step([walk(last.earthenShield[0] + 1, last.earthenShield[1] + 1)]);
+        rows.push(last);
+      }
+      return { run, seen, rows, last, firstTile };
+    };
+    /** The first of the seeds whose shield is still walking, the player under it, two ticks before the first wave. */
+    const scenario = () => {
+      for (let seed = 12; seed <= 60; seed++) {
+        for (const delay of [10, 12, 8, 14]) {
+          const made = walking(seed, delay, (seen) => seen + SEEN.shockwaveAfterEarth - 2);
+          const wave = made.seen + SEEN.shockwaveAfterEarth;
+          if (made.last.engineTick !== wave - 2 || !inside(made.last.playerTile, made.last.earthenShield)) continue;
+          // Still walking for three more ticks, along one line, with open floor two tiles behind the player.
+          const shield = made.last.earthenShield!;
+          const centre: Coordinate = [shield[0] + 1, shield[1] + 1];
+          if (apart(centre, made.firstTile) < 4) continue;
+          return { seed, delay, wave };
+        }
+      }
+      throw new Error('no seed walks a shield through the first wave');
+    };
+    /** The shield's next step: diagonally first, then straight, toward the first node (W-E). */
+    const stepOf = (row: DoomTraceRow, firstTile: Coordinate): Coordinate => {
+      const shield = row.earthenShield!;
+      return [Math.sign(firstTile[0] - (shield[0] + 1)), Math.sign(firstTile[1] - (shield[1] + 1))];
+    };
+    const glow = (run: DoomRun) => run.visuals().shieldGlow;
+
+    it('holds for the tick after the player last began a tick under it: out of it for one tick, a wave does nothing', () => {
+      const { seed, delay, wave } = scenario();
+      const { run } = walking(seed, delay, () => wave - 2);
+      expect(glow(run)).toBe(true);
+      // The tick before the wave: begun under it and, standing still as it walks on, ended outside. The game
+      // tints the player on it.
+      const before = run.step();
+      expect(before.earthenShield).not.toBeNull();
+      expect(inside(before.playerTile, before.earthenShield)).toBe(false);
+      expect(glow(run)).toBe(true);
+      // The wave's tick: begun outside, and still outside. Covered all the same, with no tint.
+      const landed = run.step();
+      expect(landed.engineTick).toBe(wave);
+      expect(landed.attacks.some((entry) => entry.name === 'shockwave')).toBe(true);
+      expect(inside(landed.playerTile, landed.earthenShield)).toBe(false);
+      expect(shockwave([landed])).toEqual([]);
+      expect(glow(run)).toBe(false);
+      // The cover is spent: the next wave, two ticks on, hits.
+      run.step();
+      expect(shockwave([run.step()])).toHaveLength(1);
+    });
+
+    it('is gone after two ticks out of it', () => {
+      const { seed, delay, wave } = scenario();
+      const { run } = walking(seed, delay, () => wave - 3);
+      const left = run.step();
+      expect(left.engineTick).toBe(wave - 2);
+      expect(inside(left.playerTile, left.earthenShield)).toBe(false);
+      expect(glow(run)).toBe(true);
+      run.step();
+      expect(glow(run)).toBe(false);
+      const landed = run.step();
+      expect(landed.engineTick).toBe(wave);
+      expect(landed.earthenShield).not.toBeNull();
+      expect(shockwave([landed])).toHaveLength(1);
+    });
+
+    it('does not reach a player who steps under it on the tick of the wave (BL-D: 4 of 4 hit)', () => {
+      const { seed, delay, wave } = scenario();
+      const { run, firstTile } = walking(seed, delay, () => wave - 3);
+      // Left behind for a tick, then keeping pace a tile outside it.
+      const left = run.step();
+      const [dx, dy] = stepOf(left, firstTile);
+      const waiting = run.step([walk(left.playerTile[0] + dx, left.playerTile[1] + dy)]);
+      expect(waiting.engineTick).toBe(wave - 1);
+      expect(inside(waiting.playerTile, waiting.earthenShield)).toBe(false);
+      expect(glow(run)).toBe(false);
+      const shield = waiting.earthenShield!;
+      const landed = run.step([walk(shield[0] + 1, shield[1] + 1)]);
+      expect(landed.engineTick).toBe(wave);
+      expect(inside(landed.playerTile, landed.earthenShield)).toBe(true);
+      expect(shockwave([landed])).toHaveLength(1);
+      expect(glow(run)).toBe(false);
+      // Under it now as the next tick begins: tinted, and covered from the next wave.
+      run.step([walk(landed.earthenShield![0] + 1, landed.earthenShield![1] + 1)]);
+      expect(glow(run)).toBe(true);
+      const next = run.step([walk(landed.earthenShield![0] + 1, landed.earthenShield![1] + 1)]);
+      expect(next.engineTick).toBe(wave + SEEN.shockwaveSpacing);
+      expect(shockwave([next])).toEqual([]);
+    });
+
+    it('is not given on the tick the shield goes after arriving: stepping under it the tick before is too late', () => {
+      // A shield that goes on a wave's tick, two ticks after it stops at the first node, and not on the last wave's.
+      const timed = () => {
+        for (let seed = 12; seed <= 60; seed++) {
+          for (let delay = 0; delay <= 18; delay++) {
+            const made = walking(seed, delay, (seen) => seen + 40);
+            const first = made.seen + SEEN.shockwaveAfterEarth;
+            const gone = made.last.engineTick;
+            const waveIndex = (gone - first) / SEEN.shockwaveSpacing;
+            if (made.last.earthenShield !== null) continue;
+            if (!Number.isInteger(waveIndex) || waveIndex < 0 || waveIndex >= SEEN.shockwaves - 1) continue;
+            return { seed, delay, gone };
+          }
+        }
+        throw new Error('no seed stops a shield two ticks before a wave');
+      };
+      const { seed, delay, gone } = timed();
+      const { run, last, firstTile } = walking(seed, delay, () => gone - 4);
+      // Wait two tiles out from where it will stop, then step under it on its last full tick.
+      const blocked = new Set(run.visuals().rocks.map(([x, y]) => tileKey(x, y)));
+      const spots: Coordinate[] = [];
+      for (let dx = -2; dx <= 2; dx++)
+        for (let dy = -2; dy <= 2; dy++)
+          if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) spots.push([firstTile[0] + dx, firstTile[1] + dy]);
+      const spot = spots
+        .filter(([x, y]) => !blocked.has(tileKey(x, y)))
+        .sort((a, b) => apart(a, last.playerTile) - apart(b, last.playerTile))[0]!;
+      let row = run.step([walk(spot[0], spot[1])]);
+      while (row.engineTick < gone - 2) row = run.step();
+      expect(row.playerTile).toEqual(spot);
+      expect(inside(row.playerTile, row.earthenShield)).toBe(false);
+      const under = run.step([walk(firstTile[0], firstTile[1])]);
+      expect(under.engineTick).toBe(gone - 1);
+      expect(inside(under.playerTile, under.earthenShield)).toBe(true);
+      expect(glow(run)).toBe(false);
+      const landed = run.step();
+      expect(landed.engineTick).toBe(gone);
+      expect(landed.earthenShield).toBeNull();
+      expect(shockwave([landed])).toHaveLength(1);
+      expect(glow(run)).toBe(false);
+    });
   });
 
   it('a node is shot while the delay of a shot at the Doom runs, and once: the player holds fire on it', () => {

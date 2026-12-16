@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
 import type { Coordinate } from '../../../types/simulation';
 import { doomFloorTiles, isCoveredByRock, tileKey } from '../arena';
 import { attack, type DoomRun, type DoomTraceRow, startDoomRun, walk } from '../trace';
@@ -93,6 +94,32 @@ describe('the burrow', () => {
       expect(run.state().charge?.fireTick).toBe(hit[hit.length - 1]!.engineTick + 20);
     }
     expect(checked).toBe(true);
+  });
+});
+
+describe('the shots of a run (RSP)', () => {
+  it('start from his centre as the tick began, not from where the tick left him', () => {
+    // RSP: 51 of 51 shots on ticks he moved left the centre he had before the move; 26 of 26 on ticks he stood, his centre.
+    const run = startDoomRun({ seed: 9, mechanics: QUIET });
+    let before = toBurrow(run);
+    const seen = { moving: 0, standing: 0 };
+    for (let tick = 0; tick < 120 && run.state().phase === 'burrow'; tick++) {
+      const row = run.step();
+      const shots = run.engine
+        .getLastTickEvents()
+        .filter(isEncounterVisualEvent)
+        .flatMap((event) => event.projectiles);
+      if (row.attacks.some((entry) => entry.name === 'dash')) {
+        expect(shots).toHaveLength(1);
+        const from = before.bossTile!;
+        expect(shots[0]!.sourcePosition).toEqual([from[0] + 2.5, from[1] + 2.5]);
+        if (apart(from, row.bossTile!) > 0) seen.moving += 1;
+        else seen.standing += 1;
+      }
+      before = row;
+    }
+    expect(seen.moving).toBeGreaterThan(0);
+    expect(seen.standing).toBeGreaterThan(0);
   });
 });
 

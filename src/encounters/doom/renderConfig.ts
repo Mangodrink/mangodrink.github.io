@@ -26,7 +26,9 @@ const DOOM_ATTACK_CLIPS = {
   [DOOM_CLIPS.chargeCancel]: DOOM_SEQS.beamCancel,
   [DOOM_CLIPS.beam]: DOOM_SEQS.beamFire,
   [DOOM_CLIPS.earth]: DOOM_SEQS.areaCharge,
+  [DOOM_CLIPS.earthLoop]: DOOM_SEQS.areaChargeLoop,
   [DOOM_CLIPS.slam]: DOOM_SEQS.areaSlam,
+  [DOOM_CLIPS.slamReturn]: DOOM_SEQS.areaSlamReturn,
   [DOOM_CLIPS.burrow]: DOOM_SEQS.burrow,
   [DOOM_CLIPS.dash]: DOOM_SEQS.burrowedMovement,
   [DOOM_CLIPS.emerge]: DOOM_SEQS.emerge,
@@ -42,7 +44,10 @@ const doomForm = (npcTypeId: number, idleSeqId: number, headBarType: 11 | 20) =>
   // RSP: the charge loop is sent on every tick of a charge (1,367 of 1,367 a tick apart). It is one tick long and
   // loops itself (C: 30 cycles, frameStep 30, reply mode 2), so the game plays it through without a break; as a
   // one-play clip here it dropped to his idle whenever a tick ran late.
-  loopingAttackClips: [DOOM_CLIPS.chargeLoop],
+  // His clips for a volley of shockwaves each run until the next is sent: the charge holds its last frame, its
+  // loop and the slam repeat whole (C: frameStep 1 of 60 cycles, 30 of 30 and 60 of 60), and the slam is sent
+  // again with each wave. The return to idle that ends them plays once.
+  loopingAttackClips: [DOOM_CLIPS.chargeLoop, DOOM_CLIPS.earth, DOOM_CLIPS.earthLoop, DOOM_CLIPS.slam],
   // A dead Doom stays in the snapshot until he is removed, so his despawn clip is opted in.
   deathSeqId: DOOM_SEQS.despawn,
   bossDeathAnimationEnabled: true,

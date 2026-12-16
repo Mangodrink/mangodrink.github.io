@@ -38,6 +38,7 @@ import { VARDORVIS_NPC_ID } from '../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID, ZULRAH_SEQS } from '../npcs/zulrah/constants';
 import type { BossPortraitConfig } from '../render/preview/bossPortraitFraming';
 import { OSRS_DEFAULT_PITCH } from '../render/projections/Projection3D';
+import { createDoomSceneBuilder } from '../render/scene/doomSceneBuilder';
 import { createDukeSceneBuilder, DUKE_ASLEEP_MENU_TYPE } from '../render/scene/dukeSceneBuilder';
 import { createLeviathanSceneBuilder } from '../render/scene/leviathanSceneBuilder';
 import { createLobbySceneBuilder } from '../render/scene/lobbySceneBuilder';
@@ -377,12 +378,14 @@ export const ENCOUNTER_PRESENTATION_MODULES: readonly EncounterPresentationModul
     },
   },
   {
-    // The common scene: the arena, the Doom's three forms, the larvae, the volatile earth and the
-    // earthen shield come from the render config (`encounters/renderConfigs.ts`); acid, rocks and the
-    // burrow hole are scene objects drawn from the snapshot (`encounters/doom/sceneObjects.ts`). The
-    // attack clips carry their own frame sounds; the server's own sounds are `doomAudioRules`.
+    // The common scene plus the earthen shield's glow on the player: the arena, the Doom's three forms, the
+    // larvae, the volatile earth and the earthen shield come from the render config
+    // (`encounters/renderConfigs.ts`); acid, rocks and the burrow hole are scene objects drawn from the
+    // snapshot (`encounters/doom/sceneObjects.ts`). The attack clips carry their own frame sounds; the
+    // server's own sounds are `doomAudioRules`.
     kind: DOOM_KIND,
     audioRules: doomAudioRules,
+    sceneBuilder: createDoomSceneBuilder,
     // Facing north from the arrival tile toward where he surfaces. Simulator policy.
     defaultCamera: { yaw: 0, pitch: -50, zoom: 200 },
     presentation: {

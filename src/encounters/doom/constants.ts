@@ -61,11 +61,13 @@ export const DOOM_BOSS_ID = 'doom-boss';
 export const DOOM_ARRIVAL_TILE: Coordinate = [31, 30];
 
 /**
- * Ticks from a delve's opening to the Doom's appearance. In the game he appears three ticks after
- * the entry prompt is dismissed (RSP-3343: prompt closed on 190 and 248, added on 193 and 251).
- * Simulator policy 2: the prompt counts as dismissed on the opening tick.
+ * The tick of a run the Doom appears on. In the game he is added five ticks after the descent lands the
+ * player at the soonest (RSP: 117 of 182 delves, never sooner), and the first tick a landed player can move
+ * on is the second after the landing (60 of those 117 moved then, none before): three ticks before he
+ * appears. A run's first tick is the first the player can act on, so he appears on its fourth.
+ * Simulator policy 2: the entry prompt counts as dismissed at once.
  */
-export const DOOM_APPEAR_DELAY_TICKS = 3;
+export const DOOM_APPEAR_DELAY_TICKS = 4;
 /** His first attack is six ticks after he appears (BL, 26 of 27: open question 2 for the other; RSP-3343). */
 export const DOOM_FIRST_ATTACK_DELAY_TICKS = 6;
 
@@ -193,10 +195,27 @@ export const DOOM_SHIELD_FIRST_LARVA_TICKS = 5;
 export const DOOM_SHOCKWAVE_AFTER_EARTH_TICKS = 21;
 export const DOOM_SHOCKWAVE_SPACING_TICKS = 2;
 /**
+ * His clips for a volley, in ticks before a wave lands (RSP-1164: 2 of 2 volleys, 6 of 6 waves): the charge
+ * (12412) 6 before the first wave and its loop (12413) 4 before it; the slam (12414) and its spotanim (3370) 2
+ * before every wave, so with the wave before; and his return to idle (12415) as the last wave lands. None is
+ * sent as the volatile earth appears. C: 60, 30, 60 and 30 cycles, so each runs until the next is due.
+ */
+export const DOOM_SHOCKWAVE_CLIP_LEAD_TICKS = { charge: 6, loop: 4, slam: 2 } as const;
+/**
  * The earthen shield stays one tick after it reaches its destination and goes the tick after (RSP-1164:
  * arrives on one tick, idle on the next, deleted on the one after).
  */
 export const DOOM_EARTHEN_SHIELD_LINGER_TICKS = 2;
+/**
+ * The earthen shield's cover outlasts the tick it is given on by one: "The protective effects offered by the
+ * earthen shield will now last one tick longer" (W-E, the 24 July 2025 hotfix). On each of its turns but the one
+ * it is removed on after arriving, a player who began the tick under it, where it stood before its step, is
+ * covered for that tick and the next. BL-D, normal mode: 77 of 77 waves with a shield near (cover on the wave's
+ * tick alone fits 73); stepping under it on the wave's own tick is hit (4 of 4). RSP: on those turns the player
+ * is sent a tint, white (hue 0, saturation 0, lightness 106, weight 112, for 30 cycles) if they began under it
+ * (4 of 4) and cleared if not (20 of 20), and none on the tick it is added (3) or removed (3).
+ */
+export const DOOM_EARTHEN_SHIELD_COVER_LASTS_TICKS = 1;
 /**
  * The volatile earth left standing goes two ticks after its clip: with the earthen shield, its death clip the
  * tick after the shield rises and gone two ticks later (RSP-1164: 12 of 12; BL: 30 volleys, the rest gone two
@@ -441,7 +460,9 @@ export const DOOM_SEQS = {
   beamCancel: 12410,
   beamFire: 12411,
   areaCharge: 12412,
+  areaChargeLoop: 12413,
   areaSlam: 12414,
+  areaSlamReturn: 12415,
   melee: 12416,
   burrowedMovement: 12417,
   emerge: 12418,
