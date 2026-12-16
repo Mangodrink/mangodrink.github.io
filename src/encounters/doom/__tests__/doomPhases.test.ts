@@ -1,0 +1,455 @@
+import { describe, expect, it } from 'vitest';
+import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
+import { doomLarvaState } from '../../../npcs/doom/actors';
+import type { Coordinate } from '../../../types/simulation';
+import { tileKey } from '../arena';
+import { DOOM_MESSAGES, DOOM_SHIELD_HP } from '../constants';
+import { DOOM_CLIPS } from '../DoomEncounter';
+import {
+  attack,
+  type DoomRun,
+  type DoomTraceRow,
+  equip,
+  DOOM_FIXTURE_ITEMS as ITEM,
+  startDoomRun,
+  walk,
+} from '../trace';
+import {
+  findRun,
+  killDoom,
+  QUIET,
+  restoreArenaAfterEach,
+  SAFE,
+  setDoomHp,
+  toShield,
+  toSurface,
+  toT0,
+} from './doomTestKit';
+import { DOOM_OBSERVED as SEEN } from './fixtures/doomObservations';
+
+restoreArenaAfterEach();
+
+const apart = (a: Coordinate, b: Coordinate) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+/** His centre tile: the middle of his 5 by 5 footprint from (29, 35). */
+const CENTRE: Coordinate = [31, 37];
+const OWN_HP = Math.floor(SEEN.hitpoints * 0.7);
+
+describe('demonic larvae outside the shield', () => {
+  const withLarva = () => findRun({ mechanics: SAFE }, (row) => row.larvae.length > 0, 120);
+
+  it('drop giant, as ranged or magic ones', () => {
+    const { run, rows } = withLarva();
+    const [larva] = rows[rows.length - 1]!.larvae;
+    expect(['range', 'magic']).toContain(larva!.style);
+    expect(run.world.getNpc(larva!.id)?.vitals.hp).toBe(4);
+  });
+
+  it('one that reaches his centre heals him and hits the player three times as hard, on the same tick, and adds a Demonic Charge', () => {
+    const { run } = withLarva();
+    const hpBefore = run.boss()!.vitals.hp;
+    const rows = run.stepUntil((row) => row.demonicCharge === 1, 80);
+    expect(run.boss()!.vitals.hp).toBe(Math.min(SEEN.hitpoints, hpBefore + 30));
+    expect(rows[rows.length - 1]!.larvae).toEqual([]);
+    // RSP: the player's hit comes with his heal, not after it.
+    expect(rows[rows.length - 1]!.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 3, prayedCorrectly: null });
+    // Each stack makes the next one worse.
+    const next = run.stepUntil((row) => row.demonicCharge === 2, 400);
+    expect(next[next.length - 1]!.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 6, prayedCorrectly: null });
+  });
+
+  it('takes only its own style: a ranged giant falls to two demonbane arrows, a magic one shrugs them off', () => {
+    const ranged = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === 'range'), 160);
+    const target = ranged.rows[ranged.rows.length - 1]!.larvae.find((larva) => larva.style === 'range')!;
+    // Demonbane on a larva waives the attack delay, so arrows go out every tick until it dies: two land.
+    const first = ranged.run.step([attack({ id: target.id })]);
+    const killed = ranged.run.stepUntil(() => !ranged.run.world.getNpc(target.id)?.alive, 20);
+    const death = killed[killed.length - 1]!.engineTick;
+    const landed = [first, ...killed].filter((row) => row.playerShot !== null && row.playerShot.impactTick <= death);
+    expect(landed.length).toBe(2);
+
+    const magic = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === 'magic'), 160);
+    const other = magic.rows[magic.rows.length - 1]!.larvae.find((larva) => larva.style === 'magic')!;
+    magic.run.step([attack({ id: other.id })]);
+    const rows = magic.run.stepUntil((row) => row.messages.includes(DOOM_MESSAGES.larvaResists), 12);
+    expect(rows[rows.length - 1]!.messages).toContain(DOOM_MESSAGES.larvaResists);
+    expect(magic.run.world.getNpc(other.id)?.vitals.hp).toBe(4);
+  });
+});
+
+describe('the demonic shield', () => {
+  it('comes up two ticks after the attack turn that finds him under three quarters health', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const shield = toShield(run);
+    expect(shield).toMatchObject({ bossForm: 14708, bossHp: DOOM_SHIELD_HP });
+    expect(run.state().charge).toMatchObject({
+      kind: 'shield',
+      startTick: shield.engineTick,
+      fireTick: shield.engineTick + 17,
+    });
+  });
+
+  it('resists everything but demonbane, which also restarts his charge', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toShield(run);
+    run.step([equip(ITEM.twistedBow), attack()]);
+    const plain = run.stepUntil((row) => row.messages.includes(DOOM_MESSAGES.shieldResists), 12);
+    expect(plain[plain.length - 1]!.bossHitsplats).toEqual([0]);
+    expect(run.boss()!.vitals.hp).toBe(DOOM_SHIELD_HP);
+    const fireTick = run.state().charge!.fireTick;
+    run.step([equip(ITEM.scorchingBow), attack()]);
+    const bane = run.stepUntil((row) => row.bossHitsplats.some((amount) => amount > 0), 12);
+    const hit = bane[bane.length - 1]!;
+    expect(run.boss()!.vitals.hp).toBeLessThan(DOOM_SHIELD_HP);
+    expect(run.state().charge).toMatchObject({
+      kind: 'shield',
+      startTick: hit.engineTick,
+      fireTick: hit.engineTick + 17,
+    });
+    expect(hit.engineTick + 17).toBeGreaterThan(fireTick);
+  });
+
+  it('left to charge, he fires the beam for 99, starts to burrow two ticks on and is burrowed five after that', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const shield = toShield(run);
+    const rows = run.stepUntil((row) => row.damage.some((entry) => entry.source === 'DoomBeam'), 30);
+    const beam = rows[rows.length - 1]!;
+    const fired = shield.engineTick + 17;
+    expect(beam.engineTick).toBe(fired + 1);
+    expect(beam.damage.find((entry) => entry.source === 'DoomBeam')?.damage).toBe(SEEN.beamDamage);
+    // The shield is over, his own health back; he keeps his shielded form while he burrows.
+    expect(beam).toMatchObject({ phase: 'burrow', bossForm: 14708, bossHp: OWN_HP });
+    const burrowing = run.stepUntil((row) => row.bossForm === 14709, 12);
+    expect(burrowing[burrowing.length - 1]!.engineTick).toBe(fired + SEEN.burrowAfterShieldBeam + SEEN.burrowedForm);
+    expect(burrowing[burrowing.length - 1]).toMatchObject({ phase: 'burrow', bossHp: OWN_HP });
+  });
+
+  it('broken, he starts to burrow that tick and is burrowed five ticks on, with his own health', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toShield(run);
+    setDoomHp(run, 2);
+    const shooting = run.stepUntil(
+      (row) => row.phase === 'burrow',
+      40,
+      (last) => (last === null || last.playerShot === null ? [attack()] : []),
+    );
+    // The hit that leaves the shield its last point breaks it.
+    const broken = shooting.find((row) => row.phase === 'shield' && row.bossHp === 1)!;
+    expect(broken).toBeDefined();
+    // Stop shooting, so his own health is what the shield left.
+    const [px, py] = run.player.position;
+    const rows = run.stepUntil(
+      (row) => row.bossForm === 14709,
+      10,
+      (last) => (last === null ? [walk(px, py)] : []),
+    );
+    expect(rows[rows.length - 1]!.engineTick).toBe(broken.engineTick + SEEN.burrowedForm);
+    // His own health, less any arrow already in flight that landed after the break.
+    const after = [...shooting, ...rows].filter((row) => row.engineTick > broken.engineTick);
+    const landed = after.flatMap((row) => row.bossHitsplats).reduce((sum, hit) => sum + hit, 0);
+    expect(rows[rows.length - 1]).toMatchObject({ phase: 'burrow', bossForm: 14709, bossHp: OWN_HP - landed });
+  });
+
+  it('while he burrows nothing of his hurts the player, acid included; it does again once he is burrowed', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toShield(run);
+    setDoomHp(run, 2);
+    run.stepUntil(
+      (row) => row.phase === 'burrow',
+      40,
+      (last) => (last === null || last.playerShot === null ? [attack()] : []),
+    );
+    // Acid under the player for the whole burrowing, and on the tile beside it.
+    const acid = Reflect.get(run.encounter, 'acid') as Set<string>;
+    const [px, py] = run.player.position;
+    acid.add(tileKey(px, py));
+    acid.add(tileKey(px + 1, py));
+    const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
+    expect(rows.flatMap((row) => row.damage)).toEqual([]);
+    // The grace ends as his burrowed form appears: stepping into acid hurts again, on the tick after the step.
+    run.step([walk(px + 1, py)]);
+    expect(run.step().damage.map((entry) => entry.source)).toContain('DoomAcidBlood');
+  });
+
+  it('drops larvae of all three styles from one side, the first five ticks after it rises, then every 4 to 6', () => {
+    const run = startDoomRun({ seed: 7, mechanics: SAFE });
+    const shield = toShield(run);
+    const rows = run.stepUntil((row) => row.phase !== 'shield', 18);
+    // A giant dropped before the shield and still walking is not one of the shield's.
+    const seen = new Set<string>(shield.larvae.map((larva) => larva.id));
+    const drops: number[] = [];
+    for (const row of rows) {
+      for (const larva of row.larvae) {
+        if (seen.has(larva.id)) continue;
+        seen.add(larva.id);
+        drops.push(row.engineTick);
+        expect(['range', 'magic', 'melee']).toContain(larva.style);
+      }
+    }
+    expect(drops[0]! - shield.engineTick).toBe(SEEN.shieldFirstLarva);
+    for (let index = 1; index < drops.length; index++) {
+      const gap = drops[index]! - drops[index - 1]!;
+      expect(gap).toBeGreaterThanOrEqual(SEEN.shieldLarvaSpacing[0]);
+      expect(gap).toBeLessThanOrEqual(SEEN.shieldLarvaSpacing[1]);
+    }
+  });
+
+  it('spaces its larvae 4, 5 or 6 ticks apart, each of the three in turn (BL: 50, 47 and 49 of 146 gaps)', () => {
+    const gaps = new Set<number>();
+    for (let seed = 1; seed <= 6; seed++) {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      const before = new Set(toShield(run).larvae.map((larva) => larva.id));
+      const rows = run.stepUntil((row) => row.phase !== 'shield', 18);
+      const firsts = new Map<string, number>();
+      for (const row of rows)
+        for (const larva of row.larvae)
+          if (!before.has(larva.id) && !firsts.has(larva.id)) firsts.set(larva.id, row.engineTick);
+      const drops = [...firsts.values()];
+      for (let index = 1; index < drops.length; index++) gaps.add(drops[index]! - drops[index - 1]!);
+    }
+    expect([...gaps].sort()).toEqual([4, 5, 6]);
+  });
+
+  it('a larva killed beside him takes 100 off the shield', () => {
+    // The shield damage, or null where the scenario did not come about. The boss-HP tool keeps the
+    // shield whole and demonbane arrows keep his charge restarting until larvae drop; the bow then
+    // waits, ready, for a ranged one to come within a tile of his edge.
+    const killBeside = (seed: number): number | null => {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      toShield(run);
+      for (let tick = 0; tick < 200 && run.state().phase === 'shield'; tick++) {
+        const larvae = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-larva-') && npc.alive);
+        const ranged = larvae.find(
+          (npc) => doomLarvaState(npc)?.style === 'range' && apart(npc.position as Coordinate, CENTRE) <= 3,
+        );
+        if (ranged) {
+          const before = run.boss()!.vitals.hp;
+          run.step([attack({ id: ranged.id })]);
+          const rows = run.stepUntil(() => !run.world.getNpc(ranged.id)?.alive, 10);
+          if (rows.flatMap((row) => row.damage).some((entry) => entry.source === 'DoomLarvaLeak')) return null;
+          // RSP: the blast the tick after the kill, and the shield's 100 the tick after that.
+          run.step();
+          const struck = run.step();
+          return struck.phase === 'shield' ? before - run.boss()!.vitals.hp : null;
+        }
+        if (larvae.length === 0) setDoomHp(run, DOOM_SHIELD_HP);
+        const idle = larvae.length === 0 && run.step().playerShot === null;
+        if (larvae.length > 0) run.step();
+        else if (idle) run.step([attack()]);
+      }
+      return null;
+    };
+    const found = Array.from({ length: 40 }, (_, index) => index + 1)
+      .map(killBeside)
+      .find((damage) => damage !== null);
+    expect(found).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe('volatile earth and the earthen shield', () => {
+  /** A run taken through the shield and the burrow to the tick the volatile earth appears. */
+  const toEarth = (seed = 12): { run: DoomRun; surfaced: number; seen: number } => {
+    const run = startDoomRun({ seed, mechanics: QUIET });
+    const burrow = toSurface(run);
+    const surfaced = burrow[burrow.length - 1]!.engineTick;
+    const rows = run.stepUntil((row) => row.earth > 0, 20);
+    return { run, surfaced, seen: rows[rows.length - 1]!.engineTick };
+  };
+  const shockwave = (rows: readonly DoomTraceRow[]) =>
+    rows.flatMap((row) => row.damage).filter((entry) => entry.source === 'DoomShockwave');
+
+  it('appears six ticks after he surfaces, after the attack he makes five ticks after it', () => {
+    const run = startDoomRun({ seed: 12, mechanics: QUIET });
+    const burrow = toSurface(run);
+    const surfaced = burrow[burrow.length - 1]!.engineTick;
+    const rows = run.stepUntil((row) => row.earth > 0, 20);
+    const attackAt = rows.find((row) => row.attacks.some((entry) => entry.name !== 'rock-projectile'));
+    expect(attackAt!.engineTick - surfaced).toBe(SEEN.attackAfterSurfacing);
+    expect(rows[rows.length - 1]!.engineTick - surfaced).toBe(SEEN.earthAfterSurfacing);
+    const nodes = rows[rows.length - 1]!.earth;
+    expect(nodes).toBeGreaterThanOrEqual(SEEN.earthCount[0]);
+    expect(nodes).toBeLessThanOrEqual(SEEN.earthCount[1]);
+  });
+
+  it('sends five waves two ticks apart from 21 ticks after it appears, each hitting a player in the open for 30 to 42', () => {
+    const { run, seen } = toEarth();
+    const after = run.stepUntil((row) => row.engineTick === seen + 34);
+    const waves = after
+      .filter((row) => row.attacks.some((entry) => entry.name === 'shockwave'))
+      .map((row) => row.engineTick - seen);
+    expect(waves).toEqual(
+      Array.from({ length: SEEN.shockwaves }, (_, index) => SEEN.shockwaveAfterEarth + index * SEEN.shockwaveSpacing),
+    );
+    const hits = shockwave(after);
+    expect(hits).toHaveLength(SEEN.shockwaves);
+    for (const hit of hits) {
+      expect(hit.damage).toBeGreaterThanOrEqual(30);
+      expect(hit.damage).toBeLessThanOrEqual(42);
+    }
+    expect(run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'))).toEqual([]);
+  });
+
+  it('before the waves he attacks at most three more times, a Rock Throw among them, none in the six ticks before the first; after them, one tick after the last', () => {
+    // Thirty fights, so some reach the waves' last turn still owing the throw.
+    for (let seed = 12; seed <= 41; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      const surfaced = toSurface(run).at(-1)!.engineTick;
+      const seen = surfaced + SEEN.earthAfterSurfacing;
+      const firstWave = seen + SEEN.shockwaveAfterEarth;
+      const lastWave = firstWave + (SEEN.shockwaves - 1) * SEEN.shockwaveSpacing;
+      const rows = run.stepUntil((row) => row.engineTick === lastWave + 1, 60);
+      expect(rows.find((row) => row.earth > 0)?.engineTick, `seed ${seed}`).toBe(seen);
+      const turns = rows.flatMap((row) =>
+        row.attacks
+          .filter((entry) => entry.name === 'standard' || entry.name === 'rock' || entry.name === 'tongue')
+          .map((entry) => ({ name: entry.name, tick: row.engineTick })),
+      );
+      const before = turns.filter((entry) => entry.tick < firstWave);
+      // His turns from surfacing: five ticks on, then every four; a Rock Throw takes three of them.
+      expect(before[0]?.tick, `seed ${seed}`).toBe(surfaced + SEEN.attackAfterSurfacing);
+      expect(
+        before.every((entry) => firstWave - entry.tick > SEEN.quietBeforeWaves),
+        `seed ${seed}`,
+      ).toBe(true);
+      expect(before.filter((entry) => entry.tick > seen).length, `seed ${seed}`).toBeLessThanOrEqual(3);
+      // The throw is owed unless the player stands beside him, where he licks instead (none in the recordings).
+      if (!before.some((entry) => entry.name === 'tongue')) {
+        expect(
+          before.some((entry) => entry.name === 'rock'),
+          `seed ${seed}`,
+        ).toBe(true);
+      }
+      // Nothing on the waves' own ticks; then one tick after the last.
+      expect(
+        turns.filter((entry) => entry.tick >= firstWave && entry.tick <= lastWave),
+        `seed ${seed}`,
+      ).toEqual([]);
+      expect(turns.find((entry) => entry.tick > lastWave)?.tick, `seed ${seed}`).toBe(lastWave + 1);
+    }
+  });
+
+  it('two nodes destroyed raise a shield at the second that walks to the first, and under it the waves do nothing', () => {
+    const { run } = toEarth();
+    const nodes = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'));
+    const second = [...nodes].sort(
+      (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+    )[0]!;
+    const first = nodes.find((node) => apart(node.position, second.position) >= 6)!;
+    const firstTile = [...first.position] as Coordinate;
+    const secondTile = [...second.position] as Coordinate;
+    run.step([attack({ id: first.id })]);
+    run.stepUntil(() => !run.world.getNpc(first.id)?.alive, 12);
+    run.step([attack({ id: second.id })]);
+    const raised = run.stepUntil((row) => row.earthenShield !== null, 12);
+    expect(raised[raised.length - 1]!.earthenShield).toEqual([secondTile[0] - 1, secondTile[1] - 1]);
+    // J-2025-09-03; RSP: the rest stand on without an Attack option, die the tick after the shield rises and go
+    // two ticks after that.
+    const rest = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-') && npc.alive);
+    expect(rest.length).toBeGreaterThan(0);
+    expect(rest.every((npc) => npc.untargetable === true)).toBe(true);
+    const restIds = new Set(rest.map((npc) => npc.id));
+    // One tile a tick toward the first node.
+    const before = run.step().earthenShield!;
+    const dying = run.engine
+      .getLastTickEvents()
+      .filter(isEncounterVisualEvent)
+      .flatMap((event) => event.animations)
+      .filter((clip) => restIds.has(clip.actorId));
+    expect(new Set(dying.map((clip) => clip.actorId))).toEqual(restIds);
+    expect(new Set(dying.map((clip) => clip.clipId))).toEqual(new Set([DOOM_CLIPS.earthDeath]));
+    const afterRow = run.step();
+    const after = afterRow.earthenShield!;
+    expect(afterRow.earth).toBe(rest.length);
+    expect(run.step().earth).toBe(0);
+    expect(apart(after, before)).toBeLessThanOrEqual(1);
+    expect(apart(after, [firstTile[0] - 1, firstTile[1] - 1])).toBeLessThanOrEqual(
+      apart(before, [firstTile[0] - 1, firstTile[1] - 1]),
+    );
+    const follow = (last: DoomTraceRow | null) => {
+      const shield = last?.earthenShield ?? after;
+      return [walk(shield[0] + 1, shield[1] + 1)];
+    };
+    const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'shockwave'), 40, follow);
+    expect(rows[rows.length - 2]!.earthenShield).not.toBeNull();
+    expect(shockwave(rows)).toEqual([]);
+  });
+
+  it('the shield plays its death clip on its last tick, the tick after it stops at the first node', () => {
+    const { run } = toEarth();
+    const nodes = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-'));
+    const [first, second] = [...nodes].sort(
+      (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+    );
+    run.step([attack({ id: first!.id })]);
+    run.stepUntil(() => !run.world.getNpc(first!.id)?.alive, 12);
+    run.step([attack({ id: second!.id })]);
+    run.stepUntil((row) => row.earthenShield !== null, 12);
+    const shieldId = run.world.getNpcs().find((npc) => npc.id.startsWith('doom-earthen-shield-'))!.id;
+    const deathClips = () =>
+      run.engine
+        .getLastTickEvents()
+        .filter(isEncounterVisualEvent)
+        .flatMap((event) => event.animations)
+        .filter((clip) => clip.actorId === shieldId && clip.clipId === DOOM_CLIPS.shieldDeath).length;
+    let clipTick: number | null = null;
+    for (let tick = 0; tick < 30 && run.world.getNpc(shieldId); tick++) {
+      const row = run.step();
+      if (deathClips() > 0) {
+        expect(clipTick).toBeNull();
+        clipTick = row.engineTick;
+      }
+    }
+    expect(clipTick).not.toBeNull();
+    // Gone on the next tick.
+    expect(run.engine.currentTick).toBe(clipTick! + 1);
+  });
+
+  it('the volatile earth left standing despawns with him: its clip on the tick he dies, gone two ticks later', () => {
+    const { run } = toEarth();
+    const standing = run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-') && npc.alive);
+    expect(standing.length).toBeGreaterThan(0);
+    const ids = new Set(standing.map((npc) => npc.id));
+    const killed = killDoom(run);
+    const clips = run.engine
+      .getLastTickEvents()
+      .filter(isEncounterVisualEvent)
+      .flatMap((event) => event.animations)
+      .filter((clip) => ids.has(clip.actorId));
+    expect(new Set(clips.map((clip) => clip.actorId))).toEqual(ids);
+    expect(new Set(clips.map((clip) => clip.clipId))).toEqual(new Set([DOOM_CLIPS.earthDespawn]));
+    expect(standing.every((npc) => npc.untargetable === true)).toBe(true);
+    expect(run.step().earth).toBe(standing.length);
+    expect(run.step().earth).toBe(0);
+    expect(run.engine.currentTick).toBe(killed.engineTick + 2);
+  });
+
+  it('one node destroyed raises nothing', () => {
+    const { run } = toEarth();
+    const node = run.world.getNpcs().find((npc) => npc.id.startsWith('doom-earth-'))!;
+    run.step([attack({ id: node.id })]);
+    const rows = run.stepUntil((row) => row.damage.some((entry) => entry.source === 'DoomShockwave'), 40);
+    expect(rows.every((row) => row.earthenShield === null)).toBe(true);
+  });
+});
+
+describe('acid blood', () => {
+  it('is sprayed to one side as he is hit, and burns and envenoms whoever stands in it', () => {
+    const run = startDoomRun({ seed: 8, mechanics: QUIET });
+    toT0(run);
+    run.step([attack()]);
+    run.stepUntil((row) => row.acid >= 4, 60);
+    const direction = run.state().acidDirection!;
+    const acid = run.visuals().acid;
+    for (const [x, y] of acid) {
+      if (direction === 'north') expect(y).toBeGreaterThanOrEqual(39);
+      if (direction === 'south') expect(y).toBeLessThanOrEqual(35);
+      if (direction === 'east') expect(x).toBeGreaterThanOrEqual(33);
+      if (direction === 'west') expect(x).toBeLessThanOrEqual(29);
+    }
+    const outside = acid.find(([x, y]) => x < 29 || x > 33 || y < 35 || y > 39)!;
+    expect(outside).toBeDefined();
+    run.step([walk(outside[0], outside[1])]);
+    const rows = run.stepUntil((row) => row.damage.some((entry) => entry.source === 'DoomAcidBlood'), 30);
+    expect(rows[rows.length - 1]!.playerTile).toEqual(outside);
+    expect(run.player.poisonState.poisonVarp).toBeGreaterThan(0);
+  });
+});

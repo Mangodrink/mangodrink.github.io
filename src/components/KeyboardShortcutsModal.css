@@ -1,0 +1,144 @@
+.shortcuts-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: var(--modal-backdrop);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+.shortcuts-modal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(700px, 100%);
+  max-height: 100%;
+  background: var(--color-bg-solid);
+  border: 1px solid var(--modal-card-border);
+  border-radius: var(--modal-radius);
+  font:
+    16px / 20px "RuneScape Plain 12",
+    sans-serif;
+  color: var(--color-text-body);
+}
+.shortcuts-modal-card,
+.shortcuts-modal-card * {
+  box-sizing: border-box;
+}
+.shortcuts-modal-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  box-shadow: var(--modal-card-shadow);
+  pointer-events: none;
+}
+.shortcuts-modal-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 12px 4px 16px;
+  background: var(--chrome-cap-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+.shortcuts-modal-title {
+  margin: 0;
+  font:
+    16px / 20px "RuneScape Bold 12",
+    sans-serif;
+  color: var(--color-heading);
+}
+.shortcuts-modal-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+.shortcuts-modal-edit {
+  margin: 0 0 0 auto;
+  color: var(--color-text-muted);
+  font-family: "RuneScape Plain 11", sans-serif;
+}
+.shortcuts-modal-edit .reveal-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+:root[data-mobile-ui] .shortcuts-modal-edit .reveal-link {
+  min-height: 44px;
+}
+.shortcuts-modal-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  background: var(--color-bg-solid);
+}
+.shortcuts-modal-grid {
+  columns: 2;
+  column-gap: 24px;
+}
+.shortcuts-modal-category {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+.shortcuts-modal-category-title {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-secondary);
+  font:
+    16px / 20px "RuneScape Bold 12",
+    sans-serif;
+}
+.shortcuts-modal-list {
+  display: grid;
+  /* One key column for every category, so the descriptions line up down the card like a table. */
+  grid-template-columns: minmax(104px, max-content) minmax(0, 1fr);
+  gap: 8px 16px;
+  align-items: baseline;
+}
+.shortcuts-modal-row {
+  display: contents;
+}
+.shortcuts-modal-keys,
+.shortcuts-modal-keys-wrapper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.shortcuts-modal-plus {
+  color: var(--color-text-muted);
+  font-family: "RuneScape Plain 11", sans-serif;
+}
+.shortcuts-modal-desc {
+  color: var(--color-text-body);
+  font:
+    16px / 20px "RuneScape Plain 12",
+    sans-serif;
+}
+@media (max-width: 600px), (max-height: 540px) {
+  .shortcuts-modal-overlay {
+    padding: 8px;
+  }
+}
+@media (max-width: 600px) {
+  .shortcuts-modal-grid {
+    columns: 1;
+  }
+}
+@media (max-width: 500px) {
+  .shortcuts-modal-header {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .shortcuts-modal-edit {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+}

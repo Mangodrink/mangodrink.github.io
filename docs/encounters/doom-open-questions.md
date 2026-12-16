@@ -1,0 +1,173 @@
+# Doom of Mokhaiotl open questions
+
+What the sources in [`doom-facts-spec.md`](./doom-facts-spec.md) do not settle about delve 8. Each
+question names the simulator's choice, recorded as policy in [`doom-policy.md`](./doom-policy.md), and
+the observation that would settle it. The encounter is listed as Beta while any question marked
+**teaches** stands: there the simulator could reward or punish a response the game does not.
+
+Read so far: 27 distinct delve 8 Blert streams (BL), one RuneLogs combat log (RLG), six RSProx
+transcripts (Grid Master and Leagues VI only, every tick of them), the Wiki at the pinned revisions, the
+Wiki's own clips and two public delve 8 videos (watched, not stepped tick by tick). No uncut normal-mode video
+has been stepped tick by tick yet; the most useful clip to collect is at the end.
+
+## 1. The Rock Throw that waits 16 ticks
+
+In 15 of 18 Rock Throws with no charge, his next turn came 12 ticks after the throw. The other three, and
+one more just before a shield phase, waited 16 ticks. All four are in two runs (BL-N11 and BL-N21), and those
+two runs' streams hold no thrown rocks and almost no projectiles, while every other stream holds both.
+Nothing else in those runs looks different: the player was 2 to 7 tiles from him. **Choice:** 12 ticks always. **Would
+settle it:** another run whose Rock Throws wait 16 ticks, recorded with its projectiles, or a clip of one.
+
+## 2. His turn with the player beside him
+
+W-S: beside him he licks for up to 40. In all the streams read, delves 1 to 8, he licked once (on delve 4).
+In the one delve 8 run where the player stood beside him on his first turn (BL-N14, T0 + 6), he made no
+attack at all, and attacked 4 ticks later when the player had stepped away. One melee-style standard attack
+was recorded with the player beside him. **Choice (policy 3):** he licks whenever the player is beside him on
+his turn. **Would settle it:** a few more turns with the player beside him, from a clip or a stream.
+**Teaches** standing beside him, where the simulator hits and the game may not.
+
+## 3. How a rock picks its debris tiles
+
+W-S names a 9 by 9 debris field, and the packets' shadows confirm it: every marked tile is within 4 of the solid
+rock's, a throw's first rock marks 22 to 26 tiles in open floor and its second 15 to 20, sharing almost none
+with the first (facts spec). The rule that makes those counts is not readable. **Choice (policy 4):** the solid
+tile and 20 to 25 picks of the field, dropping any off the floor, under a standing rock or already marked by the
+throw's other rock. **Would settle it:** more delve 8 splits, enough to tell a fixed count from a per-tile
+chance.
+
+## 4. The volatile earth count
+
+22 delve 8 volleys: 14 to 27 nodes. **Choice (policy 5):** an even draw from 14 to 27. **Would settle it:**
+more volleys, or a rule tying the count to free floor.
+
+## 5. Acid per hit
+
+W-S: four tiles per hit at delve 8; RLG: one to three acid locs at a time on delve 3. How it burns is now
+read off the packets (the step's hit the tick after, then hits only while envenomed: facts spec, "From the
+packets"). Where the four tiles go is not. **Choice (policy 6):** four tiles per hit within reach 7.
+**Would settle it:** a transcript of a delve 8 spray with its pool locs.
+
+## 6. Larva spawns outside the shield phase
+
+The recordings show a giant every three to four of his attack turns, not on a fixed count, and the packets
+show each one 8 to 12 tiles from his centre, mostly 9 to 12, on the player's side. **Choice (policy 7):** a
+spawn is possible every fourth turn, at even odds, 9 to 12 tiles out toward the player. **Would settle it:**
+turn-by-turn spawn counts and tiles over more delve 8 runs.
+
+## 7. Whether a larva's blast can take his last hitpoint
+
+**Choice (policy 8):** it cannot. **Would settle it:** a kill by a larva blast, or a log showing a blast
+hitsplat capped.
+
+## 8. Attacking on cooldown
+
+W-S: larvae and volatile earth "may be attacked on attack cooldown", demonbane and the Eye of Ayak then
+incurring no delay; the melee punish "can be done whilst on attack cooldown" and overwrites it. The engine
+has no general "attack on cooldown". **Choice (policy 9):** a demonbane or Eye attack on a larva or the earth
+resets the player's attack delay after it; the punish waives the cooldown under way once per charge. **Would
+settle it:** a frame-stepped clip of a punish made on cooldown and of a blowpipe hitting larvae between bow
+shots. **Teaches** the fastest punish timing.
+
+## 9. The melee punish kill's holy water
+
+J-2025-08-06: up to 32 Hitpoints, 24 Prayer, 25% special energy. W-S: 28 Hitpoints, 14 Prayer. RSP-1164 and
+RSP-3342 show seven splashes, prayer rising about 3 with each, 24 in all, which backs the Jagex numbers; the
+Hitpoints and special energy are not readable there. **Choice:** the Jagex numbers, an even share a splash.
+**Would settle it:** one log of a punish kill with the Hitpoints restore visible.
+
+## 10. Whether the melee charge speeds up
+
+W-S: the Doom "will also charge faster at higher delve levels". Every transcript sends a 390-cycle bar for
+the melee charge on every delve, and the beam fires 13 ticks after the bar starts in all five fired charges.
+**Choice:** 13 ticks. **Would settle it:** a normal-mode delve 8 charge from start to beam in a clip.
+
+## 11. The earthen shield on its last tick
+
+The 24 July 2025 hotfix lengthened its protection by a tick; BL-A and BL-B show it gone on the tick of the
+last wave and RSP-1164 one tick after it idles at its destination. **Choice (policy 11):** a wave is judged
+against where the shield stood as his turn began, so the last wave is blocked and the shield goes with it.
+**Would settle it:** a clip of a player under a shield that reaches its destination one tick before a wave.
+
+## 12. A double-hitting weapon on one node
+
+J-2026-05-06 fixed one node counting twice. The engine kills a node with its first hit and reports its death
+once, and the encounter counts a tile once. No double-hitting weapon is in the fixture yet, so no test drives
+it.
+
+## 13. Which rocks a run breaks
+
+The recordings show fallen rocks under his new footprint breaking on the tick he moves, and a thrown rock
+beside his centre surviving a run. **Choice (policy 10):** a run breaks every rock under each tick's end
+footprint, except the one on his centre where the run ends. **Would settle it:** more runs that pass over
+thrown rocks.
+
+## 14. How long the burrow's grace period lasts
+
+W-S names "a short grace period" as he burrows. The burrow's opening is measured (5 ticks from the burrow clip
+to his burrowed form, 38 of 38), but not which of those ticks the immunity covers. **Choice (policy 13):** from
+the tick he starts to burrow to the tick before his burrowed form. **Would settle it:** a hitsplat (or its
+absence) on a player standing in acid or beside an exploding larva through the transition.
+
+## 15. A hit on him while he burrows
+
+Between the shield's end and his burrowed form he keeps his shielded form. Whether a hit then lands on his
+own health, the shield or nothing is not recorded. **Choice (policy 15):** it lands on his own health, as it
+would once he is burrowed. **Would settle it:** a log with a hitsplat on him in those five ticks.
+
+## 16. The Car Slam's damage (settled)
+
+Settled by the packets: 25 to 39 on its own tick (RSP-1164 and RSP-1168, unreduced; facts spec). Kept here so
+the numbering stays.
+
+## 17. Where the player stands when he appears
+
+He appears three ticks after the player first acts (RSP-3343; W-S). The recordings' players had often walked
+by then. **Choice (policy 2):** the prompt counts as dismissed on the opening tick, so he appears with the
+player still on the arrival tile.
+
+## 18. The owed Rock Throw with the player beside him
+
+Before a volley one of his turns is a Rock Throw (16 of 16 windows). None of those windows had the player
+beside him. **Choice (policy 3):** the lick comes first, so a player beside him can skip the owed throw.
+**Would settle it:** a window with the player beside him.
+
+## 19. What is not modelled
+
+Volatile earth taking the player's max hit for heal effects (W-V); larvae despawning after ~20 seconds when he
+has moved (W-S; no larva in the packets outlived 30 ticks); thralls spreading more acid (W-S); holy water as a
+thrown item; the Eye of Ayak's charges; what delves 1 to 7 leave behind (policy 1); the music (no music in the
+simulator); the entry prompt (policy 2).
+
+## 20. When the volatile earth goes without a shield
+
+With a shield the rest go two ticks after their death clip (facts spec). Without one, a single delve 8 volley
+(BL) lost its nodes 25 ticks after they appeared, on the third wave; the packets have none at delve 8. **Choice
+(policy 18):** they die with the last wave and go two ticks later. **Would settle it:** a delve 8 volley in
+which no second node is destroyed, from a transcript.
+
+## 21. Where the earthen shield rises
+
+W-E: on the second node destroyed, walking to the first. In both transcripts with a shield whose nodes could be
+read (RSP-1164, RSP-3285), it rose centred on a node that was still standing, not on the one just destroyed.
+**Choice:** W-E's rule. **Would settle it:** a transcript with both destroyed nodes and the shield's spawn tile.
+**Teaches** where to stand for the waves, if the rule differs.
+
+## 22. Debris after his death
+
+A rock in the air at his death still splits and its debris falls (16 of 16), but no rock forms. No transcript
+has a player on a debris tile after a kill. **Choice (policy 19):** it falls harmlessly.
+
+## 23. The ground thrown up, and the split point
+
+The ground graphics of a slam match the reach rule (policy 16) on about 98 tiles in 100; the rest are neither
+always in nor always out. The rock's split point is about halfway from his centre to the player, the exact
+rounding unread (policy 17). **Would settle it:** the server's rule, which no permissive source carries.
+
+## The most valuable missing observation
+
+An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile
+markers and hitsplats visible. It settles the debris field (3), what he does with the player beside him (2,
+18), the acid cadence (5) and the earthen shield's last tick (11) at once. The tick window is about 6 ticks
+before a shatter to 5 ticks after the last wave; a volley window (the earth's 21 ticks) holds a guaranteed
+Rock Throw.

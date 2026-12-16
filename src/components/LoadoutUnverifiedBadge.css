@@ -1,0 +1,72 @@
+.loadout-unverified-item {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+/* A 12px disc: 10px of amber inside a 1px ring in the panel's own fill, which is what separates
+   it from whatever pixel art it lands on. `place-items: center` on whole pixels, because the
+   glyph inside is drawn on the pixel grid and a half-pixel offset would resample it.
+
+   There is no border-box reset in this repo, so `width`/`height` here are the INNER box and the
+   element measures 14px. Setting 14 to "match what it measures" would grow the disc instead. */
+.loadout-slot-unverified,
+.loadout-slot-note {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  background: var(--color-warning);
+  border: 1px solid var(--color-bg-solid);
+  border-radius: 50%;
+  color: var(--color-bg-solid);
+  pointer-events: none;
+}
+
+/* A verified item with a note (an accepted gap, or a plain fact): the same disc and position, in neutral gray with an `i`. Not
+   the pack's caption color, which is a warm brown that reads as a dimmed amber beside the warning,
+   and amber on this grid means "may not work" where this item does. */
+.loadout-slot-note {
+  background: var(--color-limited-notice);
+}
+
+.hover-card.loadout-item-card {
+  z-index: 100101; /* Also reads the current item inside the portalled picker. */
+  max-width: min(208px, calc(100vw - 16px));
+  transition: none;
+}
+
+/* Keep the caret and border. Painting the shared shadow layer on this fixed card
+   lost LCD text on the item title and every reason in the two-browser check. */
+.loadout-item-card::before {
+  display: none;
+}
+
+.loadout-item-card strong {
+  display: block;
+  font:
+    16px / 16px "RuneScape Bold 12",
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.loadout-item-card--warning strong {
+  color: var(--color-warning);
+}
+
+.loadout-item-card ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loadout-item-card li + li {
+  margin-top: 4px;
+}

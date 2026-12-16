@@ -1,0 +1,58 @@
+.encounter-workbench {
+  --workbench-width: 422px;
+  position: fixed;
+  z-index: 1250;
+  top: var(--workbench-top);
+  left: clamp(4px, var(--workbench-left), max(4px, calc(100vw - var(--workbench-width) - 4px)));
+  width: min(var(--workbench-width), calc(100vw - 8px));
+  max-height: calc(100vh - var(--workbench-top) - 4px);
+  /* biome-ignore lint/suspicious/noDuplicateProperties: dynamic viewport fallback. */
+  max-height: calc(100dvh - var(--workbench-top) - 4px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--chrome-cap-edge);
+  background: var(--color-bg-solid);
+  box-sizing: border-box;
+}
+.encounter-workbench[hidden] {
+  display: none;
+}
+.encounter-workbench__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--chrome-cap-bg);
+}
+.encounter-workbench__head h2 {
+  margin: 0;
+  color: var(--color-heading);
+  font:
+    16px / 20px "RuneScape Bold 12",
+    sans-serif;
+}
+.encounter-workbench__head .close-button {
+  position: static;
+}
+/* The Mobile layout's 44px close X (ui/CloseButton.css) leaves the head its height: the target
+   reaches past the row instead of growing it. */
+:root[data-mobile-ui] .encounter-workbench__head .close-button {
+  margin-block: -8px;
+}
+.encounter-workbench__body {
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--color-bg-solid);
+}
+@media (max-height: 600px) and (min-width: 600px) {
+  .encounter-workbench {
+    --workbench-width: 690px;
+  }
+  .encounter-workbench__head {
+    min-height: 28px;
+    padding-inline: 8px;
+  }
+}

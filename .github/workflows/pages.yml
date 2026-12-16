@@ -1,0 +1,55 @@
+# Builds the playtest and publishes it on GitHub Pages: https://mangodrink.github.io/
+# The game cache is downloaded and trimmed by `npm run setup` on each build and is never committed.
+name: Deploy the playtest
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Reuse the downloaded game cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .setup-cache
+          key: setup-cache-${{ hashFiles('scripts/pinnedCache.ts') }}
+      - run: npm ci
+      - run: npm run setup
+      - run: npm run build
+      - name: Answer the simulator's routes
+        # Pages has no rewrites: the Doom's address gets its own copy of the page, and any other route the 404 page,
+        # which is the same app.
+        run: |
+          mkdir -p dist/doom
+          cp dist/index.html dist/doom/index.html
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

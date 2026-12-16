@@ -1,0 +1,325 @@
+# Doom of Mokhaiotl facts spec
+
+Solo, normal-mode Doom of Mokhaiotl, **delve 8 only**. This file holds the sourced facts. What the
+sources do not settle is in [`doom-open-questions.md`](./doom-open-questions.md). What the simulator
+decided past the evidence is in [`doom-policy.md`](./doom-policy.md), including its one trainer policy:
+a clean start on delve 8's first tick. Delves 1 to 7, delve 9 and the 8+ loop are out of scope.
+
+Every fact carries one of these evidence classes:
+
+| Class | Meaning |
+|---|---|
+| cache | Read from the game cache (ids, sizes, map data, loc and NPC definitions) |
+| runelite | RuneLite `gameval` constant names (BSD-2-Clause) |
+| wiki | OSRS Wiki article text, infobox or table, at the pinned revision |
+| jagex | A dated Jagex post, quoted or paraphrased; dated change entries the Wiki's Changes section records are marked as such |
+| recording | Blert's per-tick event stream of a public normal-mode run: the boss's and the player's tiles, NPC ids and hitpoints, the boss's attack events, the player's attacks and weapons, projectiles (orbs), rocks, acid and shockwave tiles. It keeps no reliable player hitpoints, so it measures timing and position, never damage |
+| log | RuneLogs' combat log of a public normal-mode run (RLG): hitsplats, object spawns and NPC changes, without a reliable tick anchor |
+| packet | Read from an RSProx public archive transcript (RSP-*): every NPC clip, spotanim, projectile packet, head bar, loc change, chat line and hitsplat on every tick. All six are Grid Master or Leagues VI: their ids, graphics and timers are used, their damage and kill speeds are not, unless a row says why |
+| derived | Follows from the facts above by a shared engine rule; the rule is named |
+| regression | What the simulator does, pinned by a named test. A statement about the simulator, not about the game |
+
+**One run is one observation.** No run below is counted twice. One BL-F run turned out to be one of
+the BL-N runs (the same tiles and attacks tick for tick), so it is counted once, as BL-N14.
+
+## Sources
+
+| Key | Source |
+|---|---|
+| C | Game cache, the pinned OpenRS2 archive entry 2772 (live, build 242), as `npm run setup` downloads it. Every cache row is asserted by `src/encounters/doom/__tests__/doomArena.cache.test.ts`, which runs after setup and is skipped without it |
+| RL | RuneLite `runelite-api/src/main/java/net/runelite/api/gameval/{NpcID,AnimationID,SpotanimID,ObjectID}.java` at `e30376689bfe344d0cbc0e97cc1ba03a644f9de9` |
+| W-D | [Doom of Mokhaiotl](https://oldschool.runescape.wiki/w/Doom_of_Mokhaiotl?oldid=15432060), infobox, text and Changes section, revision 15432060 (2026-12-12) |
+| W-S | [Doom of Mokhaiotl/Strategies](https://oldschool.runescape.wiki/w/Doom_of_Mokhaiotl/Strategies?oldid=15434940), text, delve table and Inventory setups, revision 15434940 (2026-12-15) |
+| W-A | [Acid blood](https://oldschool.runescape.wiki/w/Acid_blood?oldid=15432238), revision 15432238 |
+| W-E | [Earthen shield](https://oldschool.runescape.wiki/w/Earthen_shield?oldid=15414778), revision 15414778 |
+| W-V | [Volatile earth](https://oldschool.runescape.wiki/w/Volatile_earth?oldid=15299791), revision 15299791 |
+| W-L | [Demonic larva](https://oldschool.runescape.wiki/w/Demonic_larva?oldid=15399541), revision 15399541 |
+| W-Y, W-H | [Eye of Ayak](https://oldschool.runescape.wiki/w/Eye_of_Ayak?oldid=15414522) (15414522) and [Holy water](https://oldschool.runescape.wiki/w/Holy_water?oldid=15404517) (15404517) |
+| J-2025-08-06 | Jagex, [Varlamore & Summer Sweep-Up Combat Tweaks](https://secure.runescape.com/m=news/varlamore--summer-sweep-up-combat-tweaks?oldschool=1), 6 August 2025 |
+| J-2026-05-06 | Jagex, [Further Leagues VI Changes](https://secure.runescape.com/m=news/further-leagues-vi-changes?oldschool=1), 6 May 2026: the volatile earth double-hit fix applies to the main game too |
+| J-(date) | Any other date: a dated change entry as W-D's Changes section records it (24 July 2025 hotfix, 8 August 2025) |
+| BL-A | Blert, a public normal-mode solo challenge recorded 2026-07-03 that cleared delves 1 to 8 with a Scorching bow (the example replay the build brief links): its delve 8 stream |
+| BL-B | Blert, a public normal-mode solo challenge recorded 2026-08-21 (Twisted bow, Eye of Ayak): its delve 8 stream |
+| BL-F | Blert, the last delve of ten public normal-mode runs that failed, listed 2026-12-15 (two each on delves 4 to 8). Of its two delve 8 streams, one is counted in BL and the other is BL-N14 |
+| BL-N1 to BL-N24 | Blert, 24 public single-player normal-mode runs recorded 2026-12-13 to 2026-12-15, one per player: 12 that cleared delve 8 and 12 that died on it. Their delve 8 streams |
+| BL | All 27 distinct delve 8 streams above |
+| RLG | RuneLogs, the public normal-mode run of 2026-05-10 the brief links; its delve 3 combat log, for values the delves share |
+| RSP-1164, RSP-1168 | RSProx archive transcripts 1164 and 1168 (revision 237, Leagues VI), decoded with RSProx's transcriber at `20ef1235` (MIT) |
+| RSP-3285 | RSProx 3285 (revision 234, Grid Master) |
+| RSP-3340, RSP-3342, RSP-3343 | RSProx 3340, 3342 and 3343 (revision 235, Grid Master) |
+| RSP | All six transcripts |
+| T | Tests in this repository. A regression row is what the simulator does, not evidence about the game |
+
+Blert streams were read through Blert's public JSON (`/api/v1/challenges/mokhaiotl/<id>/events?stage=57`),
+with the schema of `blert-io/protos` (MIT, `dfa0af1c`). Blert's own server code carries no licence and was
+not read. The run references (Blert and RuneLogs ids) and every transcript stay in the local evidence audit,
+not in the repository, because the pages they lead to name players.
+
+## Ticks and coordinates
+
+**T0 is the first tick the Doom is targetable**: the tick his NPC is added. In BL it is the tick of his
+first NPC event in the delve 8 stream. The newer streams also log an attack (code 61) on T0. That is his
+opening clip, which every delve opens with, and it is not counted as an attack. In RSP, T0 is the tick of
+the `[add] npc=dom_boss` row. Blert logs his melee charge one tick after it starts (RSP-3340: the bar
+and clip at throw + 2, Blert's event at + 3), and his shield-phase charge events on their own tick.
+RLG has no tick anchor shared with the others and is used for values only.
+
+Coordinates are simulation tiles: region-local tiles of map square 55_100, where (0, 0) is world (3520, 6400).
+
+## Identity (cache, runelite)
+
+| Fact | Source | Test |
+|---|---|---|
+| Doom 14707 (`DOM_BOSS`), shielded 14708, burrowed 14709, size 5; idle 12405, burrowed idle 12421 | C, RL | `doomArena.cache.test.ts` |
+| Larvae 14711 range, 14712 magic, 14713 melee, size 1; giant range 14788 and giant magic 14789, size 2 | C, RL | same |
+| Volatile earth 14714 (`DOM_SHOCKWAVE_PATH_NODE`), size 1; earthen shield 14715 (`DOM_SHOCKWAVE_SHIELD`), size 3 | C, RL | same |
+| Acid blood loc 57283; rock loc 57286 (clip type 1: blocks walking, not projectiles); burrow hole loc 57285, 5 by 5. None is placed by a map square | C, RL | same |
+| Clips 12405 to 12422 (standard 12406, Rock Throw 12407, beam charge 12408/12409/cancel 12410/fire 12411, area charge 12412, slam 12414, melee 12416, burrowed movement 12417, emerge 12418, burrowed explosion 12419, burrow 12420, despawn 12422) and spotanims 3370 to 3451 | RL, RSP (each seen) | `renderConfig.ts` |
+
+## The arena and the opening (cache, recording, packet, wiki)
+
+| Fact | Source | Test |
+|---|---|---|
+| Delve 8 is fought in map square 55_100, which holds delves 6 to 8. His south-west tile is world (3549, 6435), local (29, 35) | C; BL (27 of 27); RSP-3343 | `doomArena.cache.test.ts` |
+| The floor is a 25 by 25 square, x 19 to 43, y 25 to 49, less its two cut corner tiles (19, 25) and (19, 26): 623 tiles | C | same |
+| The player lands on local (31, 30) facing north | RSP-3343 (`face_angle` 1024 on each landing) | `DoomEncounter.test.ts` "opens on tick 1 as a practice start" |
+| He is added 3 ticks after the entry prompt closes. W-S: he does not appear until the prompt is advanced or the player moves, prays, equips or moves an item. Players in BL had often walked before he appeared, and stood 1 to 8 tiles from him on T0 + 6 | RSP-3343; W-S; BL | same |
+| His first attack starts on T0 + 6 | BL (26 of 27; the other had the player beside him, open question 2); RSP-3343 | same |
+| A real run reaches delve 8 with what delve 7 left: acid on the floor, Demonic Charge stacks and supplies spent. Special attack energy does not regenerate between delves | W-S, W-A; BL (acid recorded on delve 8's first tick); J-2025-08-06 | (policy 1: a clean practice start) |
+| On a kill: despawn 12422 on the kill tick K, the hole loc at K + 5, the NPC deleted at K + 7. The chat reads "Delve level: 8 duration: m:ss.hh" | RSP-1164, RSP-3343 | "clearing delve 8" |
+
+## Delve 8's numbers (wiki, recording, packet)
+
+| Number | Value | Source |
+|---|---|---|
+| Hitpoints | 675 | W-D |
+| Attack interval | 4 ticks | W-D; BL (83 of 83 gaps after a standard attack, outside the shockwave windows) |
+| Standard attack flight | 5 ticks | BL-A, BL-B (orb start to end); RSP (end time 145 cycles) |
+| Standard max hit | 65 | W-D |
+| Rock Throw | two rocks, three ticks apart, each splitting into 3 projectiles | W-S; BL (orbs and rocks, 19 throws) |
+| Shockwaves a volley | 5 | W-S; BL (8 of 8 complete volleys) |
+| Beam | 99 | W-S; RSP-1164, RSP-1168 (Leagues: the beam hits for 60, 80 and 99, the Wiki's values by delve) |
+| Punish delay | 6 ticks after the swing | W-S; BL (21 of 22) |
+| Runs a burrow, and their speed | 3 runs at 8 tiles a tick | W-S; BL (21 of 21 burrows; 66 runs) |
+| Trample | 40 | W-S |
+| Burrowed projectiles' max hit | 58 | W-D (burrowed infobox) |
+| Larvae outside the shield | one giant (range or magic) a spawn | W-S; BL (40 giants in 23 streams) |
+
+Pinned by `DoomEncounter.test.ts`, `doomPhases.test.ts` and `doomBurrow.test.ts`; the numbers are
+`DOOM_DELVE_8` and the other constants in `constants.ts`.
+
+## The Doom's attacks (recording, packet, wiki)
+
+| Fact | Source | Confidence | Test |
+|---|---|---|---|
+| Standard attack: one projectile of a random style that never misses; its prayer is judged as it lands. Styles in BL: 45 melee, 40 magic, 39 range. Packet start 55 cycles, angle 30, heights 387 to 100 | W-S; BL; RSP | high | "attacks every four ticks with projectiles that fly five" |
+| After a standard attack, a turn is a Rock Throw 44 times in 85; after a Rock Throw, 4 times in 45. Rock styles 43 range, 37 magic | BL (outside the shockwave windows); J-2025-08-06 ("less likely to be used in succession") | medium (sample size) | "comes on about half his turns after a standard attack and about one in eleven after a Rock Throw" |
+| Beside him he licks for up to 40, halved by Protect from Melee | W-S; BL-F (the only tongue in any stream read, on delve 4, with the player diagonally beside him) | low | — |
+| A Rock Throw takes three of his turns when no charge comes with it: his next turn is 12 ticks after the throw | BL (15 of 18; 3 at 16, open question 1) | high | "takes three of his attack turns when no melee charge comes with it" |
+| The launch shows the throw's style (3384 range, 3385 magic). The rock shatters 6 ticks after the throw, switching protection prayers off; the solid rock and debris land 9 ticks after the throw, where the player stood as it shattered, in a 9 by 9 field. The second rock follows 3 ticks behind. The rocks' own projectiles land 10, 11, 12 and 13, 14, 15 ticks after the throw | BL (orbs and rocks, 19 throws); W-S ("9x9 debris field") | high for timing, medium for the field | "throws two rocks three ticks apart" |
+| A melee charge comes with 33 of 58 Rock Throws, never with the one before a shockwave volley. He prays against ranged and magic from 2 ticks after the throw; the bar runs 13 ticks; only a melee hit ends it, dealing floor(Strength bonus / 5) more per hitsplat | W-S; RSP-3340 (bar at throw + 2); BL (logged at + 3, 33 of 33); RSP (390-cycle bar in every capture; the beam fires 13 ticks on, 5 of 5); RLG (extra hitsplats of 17) | high | "the melee charge" |
+| His next attack comes 6 ticks after the punishing swing. The engine lands a melee hit the tick after its swing, so the encounter counts from the swing | W-S; BL (21 of 22, swing to next attack) | high | "a melee hit ends it… and delays his next attack" |
+| A full melee charge fires the beam: it lands 1 tick after the fire clip, for 99; he attacks again 10 ticks after firing | RSP (the player's hit one tick after the fire clip, for every beam in every capture); RSP-1164, RSP-3340 (next attack + 10); W-S | high for timing | "the beam then lands for 99" |
+
+## The demonic shield (wiki, recording, log, packet)
+
+| Fact | Source | Test |
+|---|---|---|
+| At 75% of his health or less, after at least two attacks, his next attack turn starts it; the form changes 2 ticks later. From delve 5 it also comes two attacks after each shockwave volley. 500 shield health | W-S; J-2025-08-08 (on his attack timer); BL-A, BL-B; BL (the shield 11 ticks after the last wave when both attacks were standards, 3 of 3) | "comes up two ticks after the attack turn…" |
+| Only demonbane harms it, holy water excepted, and each such hit restarts the 17-tick charge, whose bar starts with the form change | W-S; RSP (510-cycle bar on the form change tick, 61 of 61) | "resists everything but demonbane…" |
+| Left to charge, he fires the beam 17 ticks after the last restart, for the delve's beam damage, and starts to burrow 2 ticks after firing | RSP (fire 17 after the last bar, 56 of 56; the burrow clip 2 after the fire clip, 36 of 36; Leagues hits of 60, 80 and 99 by delve); W-S ("will result in the shield phase instantly ending") | "left to charge, he fires the beam for 99…" |
+| Broken, he starts to burrow on the tick it breaks | RSP-1164 (1 of 1); BL-A, BL-B (shield health at zero to the burrowed form, 5 ticks, 2 of 2) | "broken, he starts to burrow that tick…" |
+| A larva exploding against it takes 100 | W-S; RLG (three hitsplats of 100) | "a larva killed beside him takes 100 off the shield" |
+| Larvae of all three styles drop from one side, "usually from the south-west, west, north-west or north": the first 5 ticks after the form change, then 4, 5 or 6 ticks apart | W-S; BL (27 of 27; 168 gaps: 59, 55 and 54) | "drops larvae of all three styles…", "spaces its larvae 4, 5 or 6 ticks apart…" |
+
+## The burrow (packet, recording, wiki)
+
+| Fact | Source | Test |
+|---|---|---|
+| He starts to burrow with clip 12420 and spotanim 3375 while the rocks start to fall (map anim 2529). His burrowed form appears 5 ticks later, and the fallen rocks stand as locs the tick after that | RSP (38 of 38 burrows for each step); BL-A, BL-B | "broken, he starts to burrow…", "drops 15 or 16 rocks…" |
+| "During this transition, there is a short grace period in which players are immune to all incoming damage incurred from Doom and its related assets; exploding larvae, acid blood and the beam cannon" | W-S | "while he burrows nothing of his hurts the player…" (span: policy 13) |
+| 14, 15 or 16 rocks fall, on his own tiles too | BL (16 in 12 of 21 burrows, 15 in 8, 14 in 1) | "drops 15 or 16 rocks…" |
+| The burrowed charge runs 20 ticks (600 cycles) from his burrowed form; any hit restarts it | RSP (the bar on the form tick); W-S | "tramples a player who stays…" |
+| His first run starts 6 ticks after his burrowed form | BL (23 of 23) | "drops 15 or 16 rocks…" |
+| His eye is placed, and drawn, 3 ticks before each run: four tiles past the player, in the one of the 8 compass directions the player stood in, from his centre, as that tick began | W-S; RSP (eye graphics 3415 and 3416 three ticks before his first step, 60 of 60); BL (every run went the way the player stood at the end of the tick four before it, 66 of 66) | "his eye: is placed three ticks before the run…" |
+| He runs along that direction alone, 8 tiles a tick, until his centre is level with the eye or his footprint would leave the 25 by 25 square; the cut corner tiles do not stop him | W-S; BL (66 of 66 run end tiles; two runs crossed the cut corner) | "sends him to the edge of the arena square…" |
+| He fires a projectile on every second tick of a run, with a 3-tick flight | W-S; BL-A; RSP (end time 90 cycles) | "drops 15 or 16 rocks…" |
+| He tramples a player in his way (40) and shoves one he stops on | W-S | "tramples a player who stays in his way…" |
+| After each run: the explosion clip 12419 (sent with a 4-tick delay) on the tick after his last step, the Car Slam 7 ticks after his last step, and his next run 7 ticks after the slam | RSP-1164 (12419 the tick after the last step; the next run 13 ticks after it); BL (the slam to the next run, 26 of 27) | "runs three times… a slam after each", "hits a player in the open…" |
+| He surfaces on the tick of his third slam. Blert logs no slam for most third runs; the form changes 7 or 8 ticks after the run starts | RSP-1164 (the emerge 6 ticks after the third 12419); BL | "drops 15 or 16 rocks…" |
+| A Car Slam breaks every rock within 15 tiles of his centre that no other rock shields, and hits a player no rock shields, on the slam's own tick, for 25 to 39. A rock on his centre stops the whole slam: it and any rock still under him break, nothing else. The broken rocks crumble the tick after the slam (dust 2699) | W-S (incl. Rockblock); BL-A, BL-B; RSP (the hit on the slam tick, 30 of 30; 25 to 39 unreduced in RSP-1164 and RSP-1168, a player 21 tiles off hit too) | "crumbles the rocks in reach…", "hits a player in the open and not one standing behind a rock", "rolls the Car Slam from 25 to 39" |
+| His next attack comes 5 ticks after he surfaces, and the volatile earth 6 ticks after | BL (21 of 21 each); RSP-1164, RSP-1168, RSP-3285 (13 of 13 for the attack) | "appears six ticks after he surfaces…" |
+
+## Volatile earth and shockwaves (recording, packet, wiki)
+
+| Fact | Source | Test |
+|---|---|---|
+| 14 to 27 nodes appear | BL (22 volleys) | "appears six ticks after he surfaces…" |
+| The first wave lands 21 ticks after they appear and each later one 2 ticks after the one before: 5 waves. The slam, the wave's graphics and its hit are on one tick | BL (16 of 16; 58 of 58 gaps; 8 of 8 complete volleys); RSP-1164 (hits in the slam's tick); W-S | "sends five waves two ticks apart…" |
+| Each wave hits for 30 to 42 | W-S | same |
+| Before the waves he attacks on his usual turns (the attack 5 ticks after he surfaces, then every 4 ticks) up to 10 ticks before the first wave and never later. One of those turns is a Rock Throw, unless the attack after he surfaced was one. He attacks again 1 tick after the last wave | BL (16 volleys: an attack 10 ticks before the first wave in 5, none later in any; a Rock Throw 4, 8 or 12 ticks after the earth appeared in 12 of 12 windows that began with a standard attack, none in the 4 that began with a Rock Throw; 8 of 8 attacked 1 tick after the last wave); W-S ("The second or third attack is guaranteed to be a Rock Throw") | "before the waves he attacks at most three more times…" |
+| Destroying two nodes raises the earthen shield (3 by 3) on the second, walking to the first, diagonal steps first, one tile a tick. It clears acid under its centre | W-E, W-S; RSP-1164 (one tile a tick); J-2025-08-06 | "two nodes destroyed raise a shield…" |
+| It is gone on the tick of the last wave, or the tick after the one after it arrives, playing its death clip 12437 on its last tick | BL-A, BL-B; RSP-1164 (arrived, the death clip on the idle tick, deleted; 2 of 2) | same; "the shield plays its death clip on its last tick…" |
+| The node the player destroys pops (12434) the tick after the hit. As the second one goes, the rest lose their Attack option; they die (12433) the tick after the shield rises and are gone two ticks later | RSP (3 of 3 pops; RSP-1164 12 of 12 deaths the tick after the rise, gone 2 later); BL (30 volleys: the rest gone 2 or 3 ticks after the shield); J-2025-09-03 | "two nodes destroyed raise a shield…" |
+| A player under it as a wave lands takes nothing; its protection was lengthened by a tick in a hotfix | W-E; J-2025-07-24 | same |
+| One node hit twice by a double-hitting weapon counts once | J-2026-05-06 | (no multi-hit weapon in the fixture; open question 12) |
+
+## Acid blood (wiki, recording, log)
+
+| Fact | Source | Test |
+|---|---|---|
+| Any damage to him outside the shield and the burrow sprays acid to one cardinal side, chosen once per delve, and under him | W-S, W-A; BL-A, BL-B, BL-F (11 of 11 delves read kept one side) | "is sprayed to one side as he is hit…" |
+| Four tiles per hit at delve 8 | W-S; RLG (one to three locs at a time on delve 3) | same |
+| Stepping onto it hits for 3 to 7 the tick after, as a venom splat, and envenoms; standing on it hits again only while envenomed, so a player immune to poison or venom takes the step's hit alone | W-A; RSP (the hit the tick after the step; the splat and its range) | `doomAudit.test.ts` "hits on the tick after the step into it…", "spares a player immune to poison…" |
+| A rock landing on acid hides it; it is back, unrotated, when the rock goes | RSP (26 of 32); BL-A (acid gone under rocks) | "under a rock it is hidden, and back when the rock goes" |
+
+## Demonic larvae (wiki, recording, jagex)
+
+| Fact | Source | Test |
+|---|---|---|
+| Outside the shield phase a spawn is one giant larva, ranged or magic; in it, larvae of all three styles. Melee larvae only in the shield phase | W-S; J-2025-08-06; BL | "drop giant, as ranged or magic ones" |
+| A larva prays against the two styles it is not | W-L; BL | "takes only its own style…" |
+| 2 hitpoints, 4 for a giant. Demonbane, multi-hit weapons and the Eye of Ayak kill one outright (a giant takes two); anything else deals 1 | W-S, W-L | same |
+| They walk one tile every 2 ticks to his centre; there one heals him 10 and hits the player for 1, each plus the Demonic Charge stacks, and adds a stack; a giant's are tripled | W-S; BL-A, BL-B | "one that reaches his centre heals him…" |
+| Killed, one explodes for up to 21 in a 3 by 3 (giants 4 by 4), or deals 5 to 10 to the Doom (100 to the shield) instead when he is in it | W-S | "a larva killed beside him takes 100 off the shield" |
+| Holy water one-shots ranged larvae; the Eye of Ayak magic ones | J-2025-08-06 | (holy water cannot be thrown in the simulator; policy 12) |
+
+## Melee punish kill restore (jagex, wiki)
+
+| Fact | Source |
+|---|---|
+| A kill during the melee punish throws holy water: up to 32 Hitpoints, 24 Prayer and 25% special energy, and clears acid in 3 by 3 around each splash | J-2025-08-06 |
+| W-S gives 28 Hitpoints and 14 Prayer for the same | W-S (open question 9) |
+| Seven waters (192) fly from his centre onto tiles within 4 of it, one landing a tick from the tick after the kill (end 30 to 210 cycles, angle 10, height 600), each with a shadow (1446) and a splash (68); prayer rises about 3 a splash, 24 in all | RSP-1164, RSP-3342 (the prayer's rise backs J-2025-08-06 over W-S) |
+
+## Loadouts (wiki)
+
+The two sets are W-S's Max Ranged and Budget Inventory setups, slot for slot, Max Ranged first as the
+page has it, with the substitutions `playerPresets.ts` lists. Darklight, Slayer's staff (e) and the
+Rosewood blowpipe attack as if unarmed in the simulator, so the sets carry Emberlight, a Purging staff
+autocasting Superior Demonbane and a Toxic blowpipe in their slots, and empty the teleport slots. Max
+Ranged opens delve 8 the way the page's setup does after its swap: the Twisted bow worn, the Zaryte
+crossbow in its slot and the Book of the Dead in the first free one. Pinned by
+`src/data/__tests__/doomPlayerPresets.test.ts` and, with the pinned cache's real items,
+`doomLoadouts.cache.test.ts`.
+
+## From the packets (packet)
+
+What every tick of the six transcripts shows beyond the recordings: when each hit lands, what the game draws
+and plays, and its health overlay. Their ids, graphics, timers and tick timing are used; their damage only
+where a row says why (the Leagues VI and Grid Master captures carry relics and reductions).
+
+### When the hits land
+
+| Fact | Source | Test |
+|---|---|---|
+| A trample lands on the tick he crosses the player | RSP (33 of 39) | "a run tramples the player on the tick it crosses them" |
+| A larva's leak hits the player on the tick it heals him, with spotanim 3426 on the player | RSP (70 of 85) | `doomPhases.test.ts` "one that reaches his centre heals him…" |
+| A killed larva blasts the tick after it dies: its death clip and 3374 on each tile of its 3 by 3 (4 by 4, 16 tiles, for a giant), hitting a player in it that tick; its damage to him or the shield lands a tick after that | RSP | "a killed larva blasts the tick after it dies…" |
+| A blast reaching him burrowed takes 5 to 10 and leaves his charge running | RSP (6 of 6, 6 each at delve 5) | "a blast that reaches him burrowed…" |
+| A heal while he is shielded heals the shield | RSP (the shield's health and bar rise by each heal) | — |
+| A hit launched before the shield's form change that lands in its first ticks harms the shield and restarts its bar | RSP; J-2025-08-20 | "a hit launched before his shielded form harms the shield…" |
+
+### Acid blood
+
+| Fact | Source | Test |
+|---|---|---|
+| Each spray is a projectile (3445) from his centre to each tile, landing in 15 cycles plus 3 a tile, with a splat graphic (3429 to 3432) on the tile; the pool appears the tick after the hit, at a random rotation | RSP (2,489 of 2,489 pools the tick after) | "lands the tick after the hit that sprayed it…" |
+| A thrall's hit sprays it as any other | W-S; RSP | "is sprayed by a thrall hit too" |
+
+### What the game draws
+
+| Fact | Source | Test |
+|---|---|---|
+| The ground thrown up (3405, 3406 or 3407): every floor tile 2 to 15 tiles from his centre with a squared distance of at most 250, delayed its distance less 2 cycles. A Car Slam leaves out the rocks and the tiles they cover; a wave the rocks and the earthen shield's 3 by 3 | RSP (about 98 tiles in 100 per slam; policy 16) | "the Car Slam hits a player in the open…" |
+| The camera shakes (random 5 on all three axes): 5 ticks for a burrow, 3 for a Car Slam, 1 for a wave and 3 for the last | RSP | same; "burrows with its spotanim…" |
+| His runs: clip 12417 and 3371 on every step tick; the explosion clip 12419 with 3373 the tick after his last step, 120 cycles late; the burrowed glow 3414 every tick; the rocks of a burrow (2529) 20 cycles late | RSP | "burrows with its spotanim…" |
+| His eye: 3416, and 3415 60 cycles later | RSP (60 of 60) | "places the eye with its spawn graphic…" |
+| The melee charge: clip 12408, the bar (81, 390 cycles) and his protection icon (frame 6) 2 ticks after the throw; from a tick later the loop 12409 and glow 3412 every tick; cancelled with 12410 | RSP (35 of 35 icons) | "charges with its clip, then its loop and glow…" |
+| The shield: clip 12408 on the turn that starts it; the form change, the loop and glow and the bar (81, 510 cycles) 2 ticks later; a restart sends the bar again with 12410 | RSP | "shows the shield in its own colours…" |
+| The beam: a head (3409, 0 to 25 cycles), three middles (3410, 1 to 26, 27 and 28) and an end (3411, 2 to 29), all at height 100; its impact 3413 on the player at height 50 | RSP | "fires the beam as its five projectiles…" |
+| A Rock Throw: two launches (3384 or 3385) on the throw's tick, ending 180 and 270 cycles later, at a split point about halfway from his centre to the player; the splits (3386, 3387) at height 244, 6 and 9 ticks after the throw; the debris (3388 to 3395) from the split onto each marked tile (from height 500, landing in 60 cycles plus 3 a tile), a shadow (2380) on each and its impact graphic (3404) timed to the landing; the rock loc 3 ticks after its split; its three projectiles from three different debris tiles, never the solid rock's | RSP (55 of 55 styles in landing order; 15 of 15 sources; the split point: policy 17) | "shatters a rock up in the air…", "after a punish, his standard attack takes the style…" |
+| A rock's debris: the solid rock's tile (the player's as it shatters) and tiles of the 9 by 9 around it, none further: a throw's first rock marks 22 to 26 tiles in open floor and its second 15 to 20, sharing 0 to 2 with the first | RSP (20 of 20 delve 8 splits within 4 tiles; 5 first rocks, 5 second; the count rises with the delve, 7 or 8 at delve 1; the rule behind it: policy 4) | "marks the solid rock's tile and 20 to 25 picks…" |
+| Head bars: 20 (120 pixels) on his own and his burrowed form, 11 (the shield's, teal, 120 pixels) while shielded | RSP (556 of 559 bars on the shielded form, the rest at its change) | "shows the shield in its own colours…" |
+| Protection icons (sprite sheet 440): frame 6 (magic and missiles) on him through the melee charge and on melee larvae, 7 (melee and missiles) on magic larvae, 8 (melee and magic) on ranged larvae | RSP | "wears the icon of its two prayers…" |
+| "Delve level: 8" in red about 4 ticks before he appears; the resist lines in purple; the delve's duration on a kill | RSP (125 of 127 delves) | `opens with "Delve level: 8" in red` |
+| After his death a rock still in the air splits and its debris falls, graphics and sounds included, but no rock forms and none of its projectiles come | RSP (16 of 16 kills with a rock up) | "a rock thrown just before he dies…" |
+| The volatile earth left standing at his death despawns (10800) on the kill's tick and is gone two ticks later | RSP (11 of 11) | "the volatile earth left standing despawns with him…" |
+| The game's health overlay shows him alone ("Doom of Mokhaiotl (Level 8)"), whatever the player attacks; never a larva or the volatile earth | RSP (`hpbar_hud_npc` 14707, 14708 and 14709 only); recordings | `overlays.test.tsx` |
+
+### What the game plays
+
+| Fact | Source | Test |
+|---|---|---|
+| His being struck (10345, from his centre tile, range 9), once on each tick a block or damage splat lands on him, a larva's blast included; a splash shows none and is silent | RSP (3,075 of 3,076 ticks with one) | "the sound of his being struck…" |
+| A debris impact (10297 on its tile, range 1, with the impact graphic's delay), a split (10331, range 10), a larva's blast (163 on the larva's tile, range 7) | RSP (one per graphic) | `doomAudioRules.test.ts` |
+| To the player alone: the beam firing (10344) and striking (10295), a leak striking (5036), and the burrow's rumble (10303, 10301 45 cycles on and 10372 160 on) sent once for each batch of up to four falling rocks: four times at delve 8 | RSP (62 of 64, 64 of 64, 122 of 122; 7 of 7 delve 8 burrows) | same |
+| His clips' and the nodes' own frame sounds play from the cache. The music (song 828) is not played: the simulator has no music | C; RSP | `frameSoundManifest.test.ts` |
+
+## External comparison (recording)
+
+The simulator's delve 8 was compared, tick by tick from T0, with BL-A, BL-B and BL-N1 to BL-N24. Compared
+on each tick: every Doom attack and its style (Blert codes 51 to 53 standard, 55 and 56 Rock Throw, 57
+charge, 58 beam, 59 run, 61 wave, 62 tongue), his form changes (14707, 14708, 14709) and the volatile
+earth's appearance. Left out of the comparison, because the player's own hits drive them: his shield and
+burrowed charge restarts, and Blert's slam events, which most third runs do not have. The analysis reads
+the raw streams and stays out of the repository; only these results are kept.
+
+- **free**: the simulator's own rolls (seed 1) and its own scripted player. The runs' rolls are unknown
+  and are not invented, so the timelines part at the first roll that comes out differently.
+- **aligned**: the four attack-choice rolls (a Rock Throw or not, the projectile's style, the rock's
+  style, a charge or not) set to what the run did next; the scripted player is still the simulator's.
+- **replay**: aligned, and the player is the run's: its tile on every tick, its attacks on the Doom on the
+  ticks it made them (a melee weapon as the fixture's crystal halberd, anything else as its bow), the
+  Doom's hitpoints as the run's on each tick until his first shield, the shield's health and restarts as
+  the run's, and its break where the run's shield ran out (or, in the newer streams that keep no shield
+  health, 5 ticks before the run's burrowed form). No click or roll is invented: each comes from the run.
+
+First divergent tick, as ticks after T0 (the run's last tick in brackets):
+
+| Stream | free | aligned | replay |
+|---|---|---|---|
+| BL-A (223) | 12 | 42 | none |
+| BL-B (155) | 6 | 14 | none |
+| BL-N1 (130) | 6 | 30 | none |
+| BL-N2 (153) | 6 | 22 | none |
+| BL-N3 (130) | 10 | 30 | none |
+| BL-N4 (187) | 6 | 22 | 187, its last tick |
+| BL-N5 (165) | 6 | 34 | none |
+| BL-N6 (150) | 6 | 14 | none |
+| BL-N7 (243) | 6 | 14 | none |
+| BL-N8 (239) | 6 | 38 | none |
+| BL-N9 (201) | 6 | 18 | none |
+| BL-N10 (224) | 10 | 26 | none |
+| BL-N11 (128) | 6 | 22 | 22: a Rock Throw that waited 16 ticks (open question 1) |
+| BL-N12 (221) | 6 | 42 | none |
+| BL-N13 (186) | 6 | 42 | 184, after the player died |
+| BL-N14 (177) | 6 | 6 | 6: no attack with the player beside him (open question 2) |
+| BL-N15 (211) | 6 | 22 | 206, after the player died |
+| BL-N16 (59) | 10 | 46 | none |
+| BL-N17 (46) | 6 | 18 | 42, after the player died |
+| BL-N18 (96) | 6 | 14 | none |
+| BL-N19 (167) | 6 | 34 | none |
+| BL-N20 (190) | 6 | 42 | none |
+| BL-N21 (118) | 6 | 18 | 18: a Rock Throw that waited 16 ticks (open question 1) |
+| BL-N22 (26) | 6 | 22 | 22, after the player died |
+| BL-N23 (185) | 6 | 34 | 183, after the player died |
+| BL-N24 (172) | 6 | 14 | 171, after the player died |
+
+- In replay, 16 of the 26 match every compared event to the run's end (406 events matched across all 26
+  before their first divergence). Six more match until the run's player died: a dead player draws no more
+  attacks, and the replayed one does. BL-N4 parts on its last tick. Three part on the two open questions.
+- In free and aligned, the first divergence is the first roll that differs (free) or the first moment the
+  scripted player and the run's differ: when it punished a melee charge, or how fast it brought him to
+  75% (aligned).
+- **What the comparison changed.** The first replay passes parted inside every run. Five simulator rules
+  were wrong, each now fixed and pinned by a test that fails when it is undone (the mutation checks):
+  1. His next attack after a punish counted from the hit's landing, a tick late; it counts from the swing.
+  2. He took his burrowed form the tick after the shield ended. He now keeps his shielded form for 5 ticks
+     after a break (7 after a fired beam), with the grace period, and the rocks stand the tick after.
+  3. His eye read the player's tile a tick late; it is placed 3 ticks before the run.
+  4. His runs stopped short of the cut corner tiles; they run to the edge of the square.
+  5. Before a volley he attacked until a tick before the first wave and on the last wave's tick, and a Rock
+     Throw was always forced on his second turn after the earth's cast. After a volley one was forced again.
+     Each now follows the windows recorded above. His Rock Throw odds rose from one turn in three to the
+     recorded ones.

@@ -1,0 +1,2609 @@
+[
+  {
+    "ids": [
+      2042
+    ],
+    "name": "Zulrah",
+    "version": "Serpentine",
+    "size": 5,
+    "levels": {
+      "hitpoints": 500,
+      "attack": 1,
+      "strength": 1,
+      "defence": 300,
+      "magic": 300,
+      "ranged": 300
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 50,
+      "magicDamage": 20,
+      "ranged": 50,
+      "rangedStrength": 20
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": -45,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "fire",
+      "percent": 50
+    },
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2043
+    ],
+    "name": "Zulrah",
+    "version": "Magma",
+    "size": 5,
+    "levels": {
+      "hitpoints": 500,
+      "attack": 1,
+      "strength": 1,
+      "defence": 300,
+      "magic": 300,
+      "ranged": 300
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 50,
+      "magicDamage": 20,
+      "ranged": 50,
+      "rangedStrength": 20
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 300,
+      "rangedStandard": 300,
+      "rangedHeavy": 300,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "fire",
+      "percent": 50
+    },
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2044
+    ],
+    "name": "Zulrah",
+    "version": "Tanzanite",
+    "size": 5,
+    "levels": {
+      "hitpoints": 500,
+      "attack": 1,
+      "strength": 1,
+      "defence": 300,
+      "magic": 300,
+      "ranged": 300
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 50,
+      "magicDamage": 20,
+      "ranged": 50,
+      "rangedStrength": 20
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 300,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "fire",
+      "percent": 50
+    },
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2045
+    ],
+    "name": "Snakeling",
+    "version": "Melee",
+    "size": 1,
+    "levels": {
+      "hitpoints": 1,
+      "attack": 140,
+      "strength": 138,
+      "defence": 1,
+      "magic": 1,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 120,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": -40,
+      "slash": -40,
+      "crush": -40,
+      "magic": -40,
+      "ranged": 0,
+      "rangedLight": -40,
+      "rangedStandard": -40,
+      "rangedHeavy": -40,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2046
+    ],
+    "name": "Snakeling",
+    "version": "Magic",
+    "size": 1,
+    "levels": {
+      "hitpoints": 1,
+      "attack": 1,
+      "strength": 1,
+      "defence": 1,
+      "magic": 185,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 80,
+      "magicDamage": -20,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": -40,
+      "slash": -40,
+      "crush": -40,
+      "magic": -40,
+      "ranged": 0,
+      "rangedLight": -40,
+      "rangedStandard": -40,
+      "rangedHeavy": -40,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2215
+    ],
+    "name": "General Graardor",
+    "size": 4,
+    "levels": {
+      "hitpoints": 255,
+      "attack": 280,
+      "strength": 350,
+      "defence": 250,
+      "magic": 80,
+      "ranged": 350
+    },
+    "offensive": {
+      "attack": 120,
+      "strength": 43,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 100,
+      "rangedStrength": 40
+    },
+    "defensive": {
+      "stab": 90,
+      "slash": 90,
+      "crush": 90,
+      "magic": 298,
+      "ranged": 0,
+      "rangedLight": 90,
+      "rangedStandard": 90,
+      "rangedHeavy": 90,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 40
+    },
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2216
+    ],
+    "name": "Sergeant Strongstack",
+    "size": 1,
+    "levels": {
+      "hitpoints": 128,
+      "attack": 124,
+      "strength": 118,
+      "defence": 125,
+      "magic": 50,
+      "ranged": 50
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 14,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2217
+    ],
+    "name": "Sergeant Steelwill",
+    "size": 1,
+    "levels": {
+      "hitpoints": 127,
+      "attack": 80,
+      "strength": 50,
+      "defence": 150,
+      "magic": 150,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 6,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      2218
+    ],
+    "name": "Sergeant Grimspike",
+    "size": 1,
+    "levels": {
+      "hitpoints": 146,
+      "attack": 80,
+      "strength": 80,
+      "defence": 132,
+      "magic": 50,
+      "ranged": 150
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 20,
+      "rangedStrength": 20
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7550,
+      7553
+    ],
+    "name": "Great Olm (Right claw)",
+    "version": "Right claw (Normal)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 600,
+      "attack": 250,
+      "strength": 250,
+      "defence": 175,
+      "magic": 87,
+      "ranged": 250
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 200,
+      "slash": 200,
+      "crush": 200,
+      "magic": 50,
+      "ranged": 0,
+      "rangedLight": 200,
+      "rangedStandard": 200,
+      "rangedHeavy": 200,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7550,
+      7553
+    ],
+    "name": "Great Olm (Right claw)",
+    "version": "Right claw (Challenge Mode)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 600,
+      "attack": 375,
+      "strength": 375,
+      "defence": 262,
+      "magic": 130,
+      "ranged": 375
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 200,
+      "slash": 200,
+      "crush": 200,
+      "magic": 50,
+      "ranged": 0,
+      "rangedLight": 200,
+      "rangedStandard": 200,
+      "rangedHeavy": 200,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7551,
+      7554
+    ],
+    "name": "Great Olm",
+    "version": "Head (Challenge Mode)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 800,
+      "attack": 375,
+      "strength": 375,
+      "defence": 225,
+      "magic": 375,
+      "ranged": 375
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 200,
+      "slash": 200,
+      "crush": 200,
+      "magic": 200,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7551,
+      7554
+    ],
+    "name": "Great Olm",
+    "version": "Head (Normal)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 800,
+      "attack": 250,
+      "strength": 250,
+      "defence": 150,
+      "magic": 250,
+      "ranged": 250
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 200,
+      "slash": 200,
+      "crush": 200,
+      "magic": 200,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7552,
+      7555
+    ],
+    "name": "Great Olm (Left claw)",
+    "version": "Left claw (Normal)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 600,
+      "attack": 250,
+      "strength": 250,
+      "defence": 175,
+      "magic": 175,
+      "ranged": 250
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 50,
+      "slash": 50,
+      "crush": 50,
+      "magic": 200,
+      "ranged": 0,
+      "rangedLight": 200,
+      "rangedStandard": 200,
+      "rangedHeavy": 200,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7552,
+      7555
+    ],
+    "name": "Great Olm (Left claw)",
+    "version": "Left claw (Challenge Mode)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 600,
+      "attack": 375,
+      "strength": 375,
+      "defence": 262,
+      "magic": 262,
+      "ranged": 375
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 60,
+      "magicDamage": 0,
+      "ranged": 60,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 50,
+      "slash": 50,
+      "crush": 50,
+      "magic": 200,
+      "ranged": 0,
+      "rangedLight": 200,
+      "rangedStandard": 200,
+      "rangedHeavy": 200,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "dragon",
+      "xerician"
+    ],
+    "elementalWeakness": {
+      "element": "earth",
+      "percent": 50
+    },
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7691
+    ],
+    "name": "Jal-Nib",
+    "size": 1,
+    "levels": {
+      "hitpoints": 10,
+      "attack": 1,
+      "strength": 1,
+      "defence": 15,
+      "magic": 15,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": -20,
+      "slash": -20,
+      "crush": -20,
+      "magic": -20,
+      "ranged": 0,
+      "rangedLight": -20,
+      "rangedStandard": -20,
+      "rangedHeavy": -20,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7692
+    ],
+    "name": "Jal-MejRah",
+    "size": 2,
+    "levels": {
+      "hitpoints": 25,
+      "attack": 0,
+      "strength": 0,
+      "defence": 55,
+      "magic": 120,
+      "ranged": 120
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 30,
+      "rangedStrength": 30
+    },
+    "defensive": {
+      "stab": 30,
+      "slash": 30,
+      "crush": 30,
+      "magic": -20,
+      "ranged": 0,
+      "rangedLight": 45,
+      "rangedStandard": 45,
+      "rangedHeavy": 45,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7693
+    ],
+    "name": "Jal-Ak",
+    "size": 3,
+    "levels": {
+      "hitpoints": 40,
+      "attack": 160,
+      "strength": 160,
+      "defence": 95,
+      "magic": 160,
+      "ranged": 160
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 45,
+      "magic": 45,
+      "magicDamage": 45,
+      "ranged": 45,
+      "rangedStrength": 45
+    },
+    "defensive": {
+      "stab": 25,
+      "slash": 25,
+      "crush": 25,
+      "magic": 25,
+      "ranged": 0,
+      "rangedLight": 25,
+      "rangedStandard": 25,
+      "rangedHeavy": 25,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7694
+    ],
+    "name": "Jal-AkRek-Mej",
+    "size": 1,
+    "levels": {
+      "hitpoints": 15,
+      "attack": 1,
+      "strength": 1,
+      "defence": 95,
+      "magic": 120,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 25,
+      "magicDamage": 25,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 25,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7695
+    ],
+    "name": "Jal-AkRek-Xil",
+    "size": 1,
+    "levels": {
+      "hitpoints": 15,
+      "attack": 1,
+      "strength": 1,
+      "defence": 95,
+      "magic": 1,
+      "ranged": 120
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 25,
+      "rangedStrength": 25
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 25,
+      "rangedStandard": 25,
+      "rangedHeavy": 25,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7696
+    ],
+    "name": "Jal-AkRek-Ket",
+    "size": 1,
+    "levels": {
+      "hitpoints": 15,
+      "attack": 120,
+      "strength": 120,
+      "defence": 95,
+      "magic": 1,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 25,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 25,
+      "slash": 25,
+      "crush": 25,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7697
+    ],
+    "name": "Jal-ImKot",
+    "size": 4,
+    "levels": {
+      "hitpoints": 75,
+      "attack": 210,
+      "strength": 290,
+      "defence": 120,
+      "magic": 120,
+      "ranged": 220
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 40,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 65,
+      "slash": 65,
+      "crush": 65,
+      "magic": 30,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7698,
+      7702
+    ],
+    "name": "Jal-Xil",
+    "size": 3,
+    "levels": {
+      "hitpoints": 125,
+      "attack": 140,
+      "strength": 180,
+      "defence": 60,
+      "magic": 90,
+      "ranged": 250
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 40,
+      "rangedStrength": 50
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7699,
+      7703
+    ],
+    "name": "Jal-Zek",
+    "size": 4,
+    "levels": {
+      "hitpoints": 220,
+      "attack": 370,
+      "strength": 510,
+      "defence": 260,
+      "magic": 300,
+      "ranged": 510
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 80,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7700,
+      7704,
+      10623
+    ],
+    "name": "JalTok-Jad",
+    "size": 5,
+    "levels": {
+      "hitpoints": 350,
+      "attack": 750,
+      "strength": 1020,
+      "defence": 480,
+      "magic": 510,
+      "ranged": 1020
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 100,
+      "magicDamage": 75,
+      "ranged": 80,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 8,
+    "immunities": {
+      "burn": "Normal",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7701,
+      7705,
+      10624
+    ],
+    "name": "Yt-HurKot",
+    "version": "Level 141",
+    "size": 1,
+    "levels": {
+      "hitpoints": 90,
+      "attack": 165,
+      "strength": 125,
+      "defence": 100,
+      "magic": 150,
+      "ranged": 150
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 100,
+      "magicDamage": 0,
+      "ranged": 80,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 130,
+      "ranged": 0,
+      "rangedLight": 130,
+      "rangedStandard": 130,
+      "rangedHeavy": 130,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": "Weak",
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7706
+    ],
+    "name": "TzKal-Zuk",
+    "version": "Normal",
+    "size": 7,
+    "levels": {
+      "hitpoints": 1200,
+      "attack": 350,
+      "strength": 600,
+      "defence": 260,
+      "magic": 150,
+      "ranged": 400
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 200,
+      "magic": 550,
+      "magicDamage": 450,
+      "ranged": 550,
+      "rangedStrength": 200
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 350,
+      "ranged": 0,
+      "rangedLight": 100,
+      "rangedStandard": 100,
+      "rangedHeavy": 100,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 10,
+    "immunities": {
+      "burn": "Strong",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7706
+    ],
+    "name": "TzKal-Zuk",
+    "version": "Enraged",
+    "size": 7,
+    "levels": {
+      "hitpoints": 1200,
+      "attack": 350,
+      "strength": 600,
+      "defence": 260,
+      "magic": 150,
+      "ranged": 400
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 200,
+      "magic": 550,
+      "magicDamage": 450,
+      "ranged": 550,
+      "rangedStrength": 200
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 350,
+      "ranged": 0,
+      "rangedLight": 100,
+      "rangedStandard": 100,
+      "rangedHeavy": 100,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 7,
+    "immunities": {
+      "burn": "Strong",
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      7708
+    ],
+    "name": "Jal-MejJak",
+    "size": 1,
+    "levels": {
+      "hitpoints": 75,
+      "attack": 1,
+      "strength": 1,
+      "defence": 100,
+      "magic": 1,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 40
+    },
+    "attackSpeed": 3,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12166,
+      12167
+    ],
+    "name": "Duke Sucellus",
+    "version": "Asleep",
+    "size": 7,
+    "levels": {
+      "hitpoints": 485,
+      "attack": 300,
+      "strength": 345,
+      "defence": 275,
+      "magic": 310,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 38,
+      "magic": 150,
+      "magicDamage": 32,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 255,
+      "slash": 45,
+      "crush": 190,
+      "magic": 440,
+      "ranged": 0,
+      "rangedLight": 320,
+      "rangedStandard": 320,
+      "rangedHeavy": 320,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 100
+    }
+  },
+  {
+    "ids": [
+      12166,
+      12167
+    ],
+    "name": "Duke Sucellus",
+    "version": "Asleep",
+    "size": 7,
+    "levels": {
+      "hitpoints": 1697,
+      "attack": 435,
+      "strength": 500,
+      "defence": 316,
+      "magic": 465,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 38,
+      "magic": 150,
+      "magicDamage": 32,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 255,
+      "slash": 65,
+      "crush": 190,
+      "magic": 440,
+      "ranged": 0,
+      "rangedLight": 320,
+      "rangedStandard": 320,
+      "rangedHeavy": 320,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12191
+    ],
+    "name": "Duke Sucellus",
+    "version": "Awake",
+    "size": 7,
+    "levels": {
+      "hitpoints": 485,
+      "attack": 300,
+      "strength": 345,
+      "defence": 275,
+      "magic": 310,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 38,
+      "magic": 150,
+      "magicDamage": 32,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 255,
+      "slash": 45,
+      "crush": 190,
+      "magic": 440,
+      "ranged": 0,
+      "rangedLight": 320,
+      "rangedStandard": 320,
+      "rangedHeavy": 320,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 100
+    }
+  },
+  {
+    "ids": [
+      12191
+    ],
+    "name": "Duke Sucellus",
+    "version": "Awake",
+    "size": 7,
+    "levels": {
+      "hitpoints": 1697,
+      "attack": 435,
+      "strength": 500,
+      "defence": 316,
+      "magic": 465,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 38,
+      "magic": 150,
+      "magicDamage": 32,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 255,
+      "slash": 65,
+      "crush": 190,
+      "magic": 440,
+      "ranged": 0,
+      "rangedLight": 320,
+      "rangedStandard": 320,
+      "rangedHeavy": 320,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12214
+    ],
+    "name": "The Leviathan",
+    "version": "Awakened",
+    "size": 7,
+    "levels": {
+      "hitpoints": 2700,
+      "attack": 525,
+      "strength": 630,
+      "defence": 287,
+      "magic": 280,
+      "ranged": 280
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 22,
+      "magic": 160,
+      "magicDamage": 58,
+      "ranged": 300,
+      "rangedStrength": 26
+    },
+    "defensive": {
+      "stab": 260,
+      "slash": 190,
+      "crush": 230,
+      "magic": 280,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 25,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12214
+    ],
+    "name": "The Leviathan",
+    "version": "Post-quest",
+    "size": 7,
+    "levels": {
+      "hitpoints": 900,
+      "attack": 300,
+      "strength": 360,
+      "defence": 250,
+      "magic": 160,
+      "ranged": 160
+    },
+    "offensive": {
+      "attack": 200,
+      "strength": 22,
+      "magic": 160,
+      "magicDamage": 58,
+      "ranged": 300,
+      "rangedStrength": 26
+    },
+    "defensive": {
+      "stab": 260,
+      "slash": 190,
+      "crush": 230,
+      "magic": 280,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 25,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12223,
+      12426
+    ],
+    "name": "Vardorvis",
+    "version": "Awakened",
+    "size": 2,
+    "levels": {
+      "hitpoints": 1400,
+      "attack": 420,
+      "strength": 0,
+      "defence": 0,
+      "magic": 215,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 190,
+      "strength": 10,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 215,
+      "slash": 65,
+      "crush": 85,
+      "magic": 580,
+      "ranged": 0,
+      "rangedLight": 580,
+      "rangedStandard": 580,
+      "rangedHeavy": 580,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "fire",
+      "percent": 35
+    },
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12223,
+      12426
+    ],
+    "name": "Vardorvis",
+    "version": "Post-quest",
+    "size": 2,
+    "levels": {
+      "hitpoints": 700,
+      "attack": 280,
+      "strength": 0,
+      "defence": 0,
+      "magic": 215,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 190,
+      "strength": 10,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 215,
+      "slash": 65,
+      "crush": 85,
+      "magic": 580,
+      "ranged": 0,
+      "rangedLight": 580,
+      "rangedStandard": 580,
+      "rangedHeavy": 580,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "elementalWeakness": {
+      "element": "fire",
+      "percent": 35
+    },
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12810
+    ],
+    "name": "Jaguar warrior",
+    "size": 2,
+    "levels": {
+      "hitpoints": 125,
+      "attack": 200,
+      "strength": 330,
+      "defence": 125,
+      "magic": 100,
+      "ranged": 160
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 25,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 30,
+      "slash": 30,
+      "crush": 30,
+      "magic": 15,
+      "ranged": 0,
+      "rangedLight": 45,
+      "rangedStandard": 45,
+      "rangedHeavy": 45,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12811
+    ],
+    "name": "Serpent shaman",
+    "size": 1,
+    "levels": {
+      "hitpoints": 125,
+      "attack": 100,
+      "strength": 90,
+      "defence": 90,
+      "magic": 220,
+      "ranged": 160
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 50,
+      "magicDamage": 15,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 30,
+      "slash": 30,
+      "crush": 30,
+      "magic": 15,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12812,
+      12813
+    ],
+    "name": "Minotaur",
+    "size": 3,
+    "levels": {
+      "hitpoints": 225,
+      "attack": 300,
+      "strength": 360,
+      "defence": 190,
+      "magic": 250,
+      "ranged": 120
+    },
+    "offensive": {
+      "attack": 15,
+      "strength": 64,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 12,
+      "rangedStandard": 12,
+      "rangedHeavy": 12,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12814
+    ],
+    "name": "Fremennik warband archer",
+    "size": 1,
+    "levels": {
+      "hitpoints": 50,
+      "attack": 110,
+      "strength": 110,
+      "defence": 80,
+      "magic": 110,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 150,
+      "strength": 150,
+      "magic": 150,
+      "magicDamage": 0,
+      "ranged": 150,
+      "rangedStrength": 10
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 75,
+      "ranged": 0,
+      "rangedLight": 50,
+      "rangedStandard": 50,
+      "rangedHeavy": 50,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12815
+    ],
+    "name": "Fremennik warband seer",
+    "size": 1,
+    "levels": {
+      "hitpoints": 50,
+      "attack": 110,
+      "strength": 110,
+      "defence": 80,
+      "magic": 110,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 150,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 50,
+      "slash": 50,
+      "crush": 50,
+      "magic": 30,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12816
+    ],
+    "name": "Fremennik warband berserker",
+    "size": 1,
+    "levels": {
+      "hitpoints": 48,
+      "attack": 110,
+      "strength": 110,
+      "defence": 80,
+      "magic": 110,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 150,
+      "strength": 90,
+      "magic": 150,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 50,
+      "slash": 50,
+      "crush": 50,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 75,
+      "rangedStandard": 75,
+      "rangedHeavy": 75,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12817
+    ],
+    "name": "Javelin Colossus",
+    "size": 3,
+    "levels": {
+      "hitpoints": 220,
+      "attack": 200,
+      "strength": 300,
+      "defence": 190,
+      "magic": 225,
+      "ranged": 360
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 25,
+      "rangedStrength": 20
+    },
+    "defensive": {
+      "stab": 15,
+      "slash": 15,
+      "crush": 15,
+      "magic": 20,
+      "ranged": 0,
+      "rangedLight": 30,
+      "rangedStandard": 30,
+      "rangedHeavy": 30,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12818
+    ],
+    "name": "Manticore",
+    "size": 3,
+    "levels": {
+      "hitpoints": 250,
+      "attack": 300,
+      "strength": 300,
+      "defence": 250,
+      "magic": 300,
+      "ranged": 350
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 10,
+      "ranged": 0,
+      "rangedLight": 25,
+      "rangedStandard": 25,
+      "rangedHeavy": 25,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 10,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12819
+    ],
+    "name": "Shockwave Colossus",
+    "size": 3,
+    "levels": {
+      "hitpoints": 125,
+      "attack": 120,
+      "strength": 190,
+      "defence": 150,
+      "magic": 350,
+      "ranged": 220
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 55,
+      "magicDamage": 35,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 15,
+      "slash": 15,
+      "crush": 15,
+      "magic": 5,
+      "ranged": 0,
+      "rangedLight": 35,
+      "rangedStandard": 35,
+      "rangedHeavy": 35,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "attackSpeed": 5,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      12821
+    ],
+    "name": "Sol Heredit",
+    "size": 5,
+    "levels": {
+      "hitpoints": 1500,
+      "attack": 350,
+      "strength": 400,
+      "defence": 200,
+      "magic": 300,
+      "ranged": 350
+    },
+    "offensive": {
+      "attack": 250,
+      "strength": 5,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 150,
+      "rangedStrength": 5
+    },
+    "defensive": {
+      "stab": 65,
+      "slash": 5,
+      "crush": 30,
+      "magic": 750,
+      "ranged": 0,
+      "rangedLight": 825,
+      "rangedStandard": 825,
+      "rangedHeavy": 825,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 100
+    }
+  },
+  {
+    "ids": [
+      12825
+    ],
+    "name": "Healing totem",
+    "size": 1,
+    "levels": {
+      "hitpoints": 1,
+      "attack": 0,
+      "strength": 0,
+      "defence": 0,
+      "magic": 0,
+      "ranged": 0
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [],
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14176
+    ],
+    "name": "Yama",
+    "version": "Normal",
+    "size": 5,
+    "levels": {
+      "hitpoints": 2500,
+      "attack": 320,
+      "strength": 350,
+      "defence": 225,
+      "magic": 250,
+      "ranged": 210
+    },
+    "offensive": {
+      "attack": 50,
+      "strength": 15,
+      "magic": 100,
+      "magicDamage": 65,
+      "ranged": 100,
+      "rangedStrength": 80
+    },
+    "defensive": {
+      "stab": 100,
+      "slash": 80,
+      "crush": 333,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 333,
+      "rangedStandard": 220,
+      "rangedHeavy": 333,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 50
+    },
+    "attackSpeed": 8,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14176
+    ],
+    "name": "Yama",
+    "version": "Phase 3",
+    "size": 5,
+    "levels": {
+      "hitpoints": 2500,
+      "attack": 320,
+      "strength": 350,
+      "defence": 225,
+      "magic": 250,
+      "ranged": 210
+    },
+    "offensive": {
+      "attack": 50,
+      "strength": 15,
+      "magic": 100,
+      "magicDamage": 65,
+      "ranged": 100,
+      "rangedStrength": 80
+    },
+    "defensive": {
+      "stab": 135,
+      "slash": 108,
+      "crush": 449,
+      "magic": 81,
+      "ranged": 0,
+      "rangedLight": 449,
+      "rangedStandard": 297,
+      "rangedHeavy": 449,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "elementalWeakness": {
+      "element": "water",
+      "percent": 50
+    },
+    "attackSpeed": 7,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14179
+    ],
+    "name": "Void Flare",
+    "version": "Shadow",
+    "size": 2,
+    "levels": {
+      "hitpoints": 140,
+      "attack": 1,
+      "strength": 1,
+      "defence": 100,
+      "magic": 200,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14179
+    ],
+    "name": "Void Flare",
+    "version": "Fire",
+    "size": 2,
+    "levels": {
+      "hitpoints": 140,
+      "attack": 1,
+      "strength": 1,
+      "defence": 100,
+      "magic": 200,
+      "ranged": 1
+    },
+    "offensive": {
+      "attack": 0,
+      "strength": 0,
+      "magic": 0,
+      "magicDamage": 0,
+      "ranged": 0,
+      "rangedStrength": 0
+    },
+    "defensive": {
+      "stab": 0,
+      "slash": 0,
+      "crush": 0,
+      "magic": 0,
+      "ranged": 0,
+      "rangedLight": 0,
+      "rangedStandard": 0,
+      "rangedHeavy": 0,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 4,
+    "immunities": {
+      "burn": null,
+      "cannon": false,
+      "thrall": false,
+      "poison": 0,
+      "venom": 0,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14707
+    ],
+    "name": "Doom of Mokhaiotl",
+    "size": 5,
+    "levels": {
+      "hitpoints": 525,
+      "attack": 300,
+      "strength": 190,
+      "defence": 90,
+      "magic": 275,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 210,
+      "strength": 45,
+      "magic": 125,
+      "magicDamage": 30,
+      "ranged": 120,
+      "rangedStrength": 50
+    },
+    "defensive": {
+      "stab": 300,
+      "slash": 300,
+      "crush": 60,
+      "magic": 160,
+      "ranged": 0,
+      "rangedLight": 160,
+      "rangedStandard": 160,
+      "rangedHeavy": 160,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": true,
+      "thrall": false,
+      "poison": 0,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14708
+    ],
+    "name": "Doom of Mokhaiotl (Shielded)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 525,
+      "attack": 300,
+      "strength": 190,
+      "defence": 90,
+      "magic": 275,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 210,
+      "strength": 45,
+      "magic": 125,
+      "magicDamage": 30,
+      "ranged": 120,
+      "rangedStrength": 50
+    },
+    "defensive": {
+      "stab": 300,
+      "slash": 300,
+      "crush": 60,
+      "magic": 160,
+      "ranged": 0,
+      "rangedLight": 160,
+      "rangedStandard": 160,
+      "rangedHeavy": 160,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": true,
+      "thrall": true,
+      "poison": 100,
+      "venom": 100,
+      "freeze": 0
+    }
+  },
+  {
+    "ids": [
+      14709
+    ],
+    "name": "Doom of Mokhaiotl (Burrowed)",
+    "size": 5,
+    "levels": {
+      "hitpoints": 525,
+      "attack": 300,
+      "strength": 190,
+      "defence": 90,
+      "magic": 275,
+      "ranged": 110
+    },
+    "offensive": {
+      "attack": 210,
+      "strength": 45,
+      "magic": 125,
+      "magicDamage": 30,
+      "ranged": 120,
+      "rangedStrength": 50
+    },
+    "defensive": {
+      "stab": 300,
+      "slash": 300,
+      "crush": 60,
+      "magic": 160,
+      "ranged": 0,
+      "rangedLight": 160,
+      "rangedStandard": 160,
+      "rangedHeavy": 160,
+      "flatArmour": 0
+    },
+    "attributes": [
+      "demon"
+    ],
+    "attackSpeed": 6,
+    "immunities": {
+      "burn": null,
+      "cannon": true,
+      "thrall": false,
+      "poison": 0,
+      "venom": 100,
+      "freeze": 100
+    }
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "name": "Mango's Doom Playtest",
+  "short_name": "Doom Playtest",
+  "description": "An unofficial playtest build of a Doom of Mokhaiotl encounter, based on Scim.GG, the open-source Old School RuneScape combat simulator.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0f0f14",
+  "theme_color": "#0f0f14",
+  "categories": ["games", "entertainment"]
+}

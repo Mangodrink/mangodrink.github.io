@@ -1,0 +1,31 @@
+name: Playtest report
+description: Something in the Doom of Mokhaiotl playtest that differs from the game, or doesn't work.
+title: "[Playtest] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. This is an unofficial playtest build based on Scim.GG: please report it here, not on
+        Scim.GG's Discord or issue tracker.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw or heard, and what the game does instead.
+    validations:
+      required: true
+  - type: textarea
+    id: when
+    attributes:
+      label: When
+      description: The moment in the fight (for example "the second Car Slam", "as the shield broke"), and the tick if you know it.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Clip or screenshot
+      description: A link to a clip of the game doing it helps most. Please leave out other players' names.
+  - type: input
+    id: setup
+    attributes:
+      label: Loadout and browser
+      description: For example "Max Ranged (Wiki), Chrome on Windows".

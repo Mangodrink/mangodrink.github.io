@@ -1,0 +1,699 @@
+/**
+ * What the game's packets show of delve 8 beyond the recordings the other suites follow (`doom-facts-spec.md`,
+ * "From the packets"): when each hit lands, how acid behaves, and the graphics, bars, icons and camera shake
+ * the server sends.
+ */
+import { describe, expect, it } from 'vitest';
+import { type EncounterVisualEvent, isEncounterVisualEvent } from '../../../core/events/encounterVisual';
+import { VENOM_THRESHOLD } from '../../../core/poison';
+import { npcDisplayName } from '../../../data/npcDisplayName';
+import {
+  DOOM_EARTHEN_SHIELD_NPC_ID,
+  DOOM_GIANT_MAGIC_LARVA_NPC_ID,
+  DOOM_GIANT_RANGE_LARVA_NPC_ID,
+  DOOM_MAGIC_LARVA_NPC_ID,
+  DOOM_MELEE_LARVA_NPC_ID,
+  DOOM_RANGE_LARVA_NPC_ID,
+  DOOM_VOLATILE_EARTH_NPC_ID,
+} from '../../../npcs/doom/actors';
+import type { Coordinate } from '../../../types/simulation';
+import { doomFloorTiles, isCoveredByRock, tileKey } from '../arena';
+import { doomCameraShake } from '../cameraShake';
+import {
+  DOOM_ACID_MAX_HIT,
+  DOOM_ACID_MIN_HIT,
+  DOOM_BLOOD_SPLAT_SPOTANIMS,
+  DOOM_CAR_SLAM_MAX_HIT,
+  DOOM_CAR_SLAM_MIN_HIT,
+  DOOM_DEBRIS_SPOTANIMS,
+  DOOM_RIPPLE_REACH_SQUARED,
+  DOOM_RIPPLE_SPOTANIMS,
+  DOOM_SHAKE,
+  DOOM_SLAM_RADIUS,
+  DOOM_SPOTANIMS,
+  DOOM_STRUCK_EVENT,
+  DOOM_VICTORY_DELAY_TICKS,
+} from '../constants';
+import type { DoomEncounter } from '../DoomEncounter';
+import {
+  attack,
+  type DoomRun,
+  type DoomTraceRow,
+  equip,
+  DOOM_FIXTURE_ITEMS as ITEM,
+  pray,
+  spec,
+  startDoomRun,
+  walk,
+} from '../trace';
+import {
+  findRun,
+  killDoom,
+  QUIET,
+  restoreArenaAfterEach,
+  SAFE,
+  setDoomHp,
+  toBurrow,
+  toShield,
+  toT0,
+} from './doomTestKit';
+
+restoreArenaAfterEach();
+
+const apart = (a: Coordinate, b: Coordinate) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+const visualsOf = (run: DoomRun): EncounterVisualEvent[] =>
+  run.engine.getLastTickEvents().filter(isEncounterVisualEvent);
+const graphicsOf = (run: DoomRun) => visualsOf(run).flatMap((event) => event.graphics);
+const projectilesOf = (run: DoomRun) => visualsOf(run).flatMap((event) => event.projectiles);
+const clipsOf = (run: DoomRun) => visualsOf(run).flatMap((event) => event.animations.map((clip) => clip.clipId));
+const tileOf = (graphic: { readonly target: { readonly kind: string } }): Coordinate | null =>
+  'position' in graphic.target && graphic.target.kind === 'tile'
+    ? ((graphic.target as { readonly position: Coordinate }).position as Coordinate)
+    : null;
+const priv = <T>(run: DoomRun, key: string): T => Reflect.get(run.encounter, key) as T;
+const centreOf = (row: DoomTraceRow): Coordinate => [row.bossTile![0] + 2, row.bossTile![1] + 2];
+/** Where his being struck sounded this tick (`DOOM_STRUCK_EVENT`). */
+const struckOf = (run: DoomRun): Coordinate[] =>
+  run.engine
+    .getLastTickEvents()
+    .filter((event) => event.type === DOOM_STRUCK_EVENT)
+    .map((event) => (event as unknown as { position: Coordinate }).position);
+
+describe('when his hits land (RSP)', () => {
+  /** A burrowed run stepped, the player standing still, until the first Car Slam, with that slam's row. */
+  function firstSlam(seed: number) {
+    const run = startDoomRun({ seed, mechanics: SAFE });
+    toBurrow(run);
+    const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'slam'), 60);
+    return { run, row: rows[rows.length - 1]!, rows };
+  }
+
+  it('the Car Slam hits a player in the open on its own tick, 25 to 39, with the ground thrown up and the camera shaking', () => {
+    let hit: { damage: number } | undefined;
+    for (let seed = 1; seed <= 30 && !hit; seed++) {
+      const { run, row } = firstSlam(seed);
+      const rocks = new Set(run.visuals().rocks.map(([x, y]) => tileKey(x, y)));
+      const centre = centreOf(row);
+      // The rocks the slam judges by are the ones standing as it lands; they go a tick later.
+      const exposed = !isCoveredByRock(centre, row.playerTile, rocks);
+      const slamHits = row.damage.filter((entry) => entry.source === 'DoomCarSlam');
+      expect(slamHits.length).toBe(exposed ? 1 : 0);
+      if (rocks.has(tileKey(centre[0], centre[1]))) continue;
+      // The ground: every floor tile in reach that no rock covers, each delayed by its distance less 2.
+      const ground = graphicsOf(run).filter((graphic) => DOOM_RIPPLE_SPOTANIMS.includes(graphic.spotAnimId));
+      const expected = doomFloorTiles()
+        .map((key) => key.split(',').map(Number) as Coordinate)
+        .filter(([x, y]) => {
+          const dx = x - centre[0];
+          const dy = y - centre[1];
+          const reach = Math.max(Math.abs(dx), Math.abs(dy));
+          if (reach < 2 || reach > DOOM_SLAM_RADIUS || dx * dx + dy * dy > DOOM_RIPPLE_REACH_SQUARED) return false;
+          return !rocks.has(tileKey(x, y)) && !isCoveredByRock(centre, [x, y], rocks);
+        });
+      expect(ground.length).toBe(expected.length);
+      for (const graphic of ground) expect(graphic.delayCycles).toBe(apart(tileOf(graphic)!, centre) - 2);
+      expect(run.visuals().shake).toEqual({ from: row.engineTick, until: row.engineTick + 3 });
+      if (exposed) hit = slamHits[0];
+      // And nothing of it the tick after.
+      expect(run.step().damage.filter((entry) => entry.source === 'DoomCarSlam')).toEqual([]);
+    }
+    expect(hit).toBeDefined();
+    expect(hit!.damage).toBeGreaterThanOrEqual(DOOM_CAR_SLAM_MIN_HIT);
+    expect(hit!.damage).toBeLessThanOrEqual(DOOM_CAR_SLAM_MAX_HIT);
+  });
+
+  it('rolls the Car Slam from 25 to 39', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const { row } = firstSlam(seed);
+      for (const entry of row.damage) if (entry.source === 'DoomCarSlam') seen.add(entry.damage);
+    }
+    expect(seen.size).toBeGreaterThan(3);
+    expect(Math.min(...seen)).toBeGreaterThanOrEqual(DOOM_CAR_SLAM_MIN_HIT);
+    expect(Math.max(...seen)).toBeLessThanOrEqual(DOOM_CAR_SLAM_MAX_HIT);
+    // Across the range, not only the shockwave's 30 to 42.
+    expect(Math.min(...seen)).toBeLessThan(30);
+  });
+
+  it('a run tramples the player on the tick it crosses them', () => {
+    let checked = false;
+    for (let seed = 1; seed <= 40 && !checked; seed++) {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      toBurrow(run);
+      let previous: DoomTraceRow | null = null;
+      for (let tick = 0; tick < 60 && !checked; tick++) {
+        const row = run.step();
+        const trampled = row.damage.some((entry) => entry.source === 'DoomTrample');
+        if (trampled) {
+          // He moved on this very tick, over the tile the player stood on as it began.
+          expect(previous).not.toBeNull();
+          expect(row.bossTile).not.toEqual(previous!.bossTile);
+          checked = true;
+        }
+        previous = row;
+      }
+    }
+    expect(checked).toBe(true);
+  });
+
+  it('a killed larva blasts the tick after it dies, on each of its tiles', () => {
+    const found = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === 'range'), 200);
+    const { run } = found;
+    const larva = found.rows[found.rows.length - 1]!.larvae.find((entry) => entry.style === 'range')!;
+    run.step([attack({ id: larva.id })]);
+    let tile: Coordinate = larva.tile;
+    const rows = run.stepUntil(() => {
+      const npc = run.world.getNpc(larva.id);
+      if (npc?.alive) tile = [...npc.position] as Coordinate;
+      return !npc?.alive;
+    }, 30);
+    const death = rows[rows.length - 1]!;
+    expect(graphicsOf(run).filter((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.burrowedExplosionAoe)).toEqual([]);
+    const after = run.step();
+    expect(after.engineTick).toBe(death.engineTick + 1);
+    const blast = graphicsOf(run).filter((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.burrowedExplosionAoe);
+    // A giant's blast: 4 by 4 from a tile south-west of it.
+    expect(blast.length).toBe(16);
+    expect(blast.map(tileOf)).toContainEqual([tile[0] - 1, tile[1] - 1]);
+    expect(blast.map(tileOf)).toContainEqual([tile[0] + 2, tile[1] + 2]);
+  });
+
+  it('a blast that reaches him burrowed takes 5 to 10, and his charge runs on', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toBurrow(run);
+    run.step();
+    const charge = run.state().charge!;
+    const before = run.boss()!.vitals.hp;
+    priv<{ kind: string; tick: number }[]>(run, 'hazards').push({
+      kind: 'blastDoom',
+      tick: run.engine.currentTick + 1,
+    });
+    run.step();
+    const taken = before - run.boss()!.vitals.hp;
+    expect(taken).toBeGreaterThanOrEqual(5);
+    expect(taken).toBeLessThanOrEqual(10);
+    expect(run.state().charge).toEqual(charge);
+    const boss = run.boss()!;
+    expect(struckOf(run)).toEqual([[boss.position[0] + 2, boss.position[1] + 2]]);
+  });
+});
+
+describe('acid blood (RSP)', () => {
+  it('lands the tick after the hit that sprayed it, from blood projectiles that splash where they fall', () => {
+    const run = startDoomRun({ seed: 3, mechanics: QUIET });
+    toT0(run);
+    let checked = false;
+    let previous = run.step([attack()]);
+    for (let tick = 0; tick < 80 && !checked; tick++) {
+      const row = run.step(previous.playerShot ? [] : [attack()]);
+      if (row.phase === 'normal' && row.bossHitsplats.some((hit) => hit > 0)) {
+        const sprayed = projectilesOf(run).filter((cue) => cue.spotAnimId === DOOM_SPOTANIMS.acidProjectile);
+        expect(sprayed.length).toBeGreaterThan(0);
+        expect(
+          graphicsOf(run).filter((graphic) => DOOM_BLOOD_SPLAT_SPOTANIMS.includes(graphic.spotAnimId)).length,
+        ).toBe(sprayed.length);
+        // None of it is on the floor yet.
+        const landing = sprayed.map((cue) => tileKey(...(cue.target as { position: Coordinate }).position));
+        const acidNow = new Set(run.visuals().acid.map(([x, y]) => tileKey(x, y)));
+        const fresh = landing.filter((key) => !acidNow.has(key));
+        expect(fresh.length).toBeGreaterThan(0);
+        run.step();
+        const acidNext = new Set(run.visuals().acid.map(([x, y]) => tileKey(x, y)));
+        for (const key of fresh) expect(acidNext.has(key)).toBe(true);
+        checked = true;
+      }
+      previous = row;
+    }
+    expect(checked).toBe(true);
+  });
+
+  it('under a rock it is hidden, and back when the rock goes', () => {
+    const run = startDoomRun({ seed: 2, mechanics: QUIET });
+    toT0(run);
+    const encounter = run.encounter as DoomEncounter;
+    const tile: Coordinate = [25, 30];
+    priv<Set<string>>(run, 'acid').add(tileKey(...tile));
+    Reflect.apply(Reflect.get(encounter, 'addRock'), encounter, [tile]);
+    expect(run.visuals().acid).not.toContainEqual(tile);
+    expect(run.visuals().rocks).toContainEqual(tile);
+    Reflect.apply(Reflect.get(encounter, 'removeRock'), encounter, [tile]);
+    expect(run.visuals().rocks).not.toContainEqual(tile);
+    expect(run.visuals().acid).toContainEqual(tile);
+  });
+
+  it('hits on the tick after the step into it and envenoms, then every tick while envenomed', () => {
+    const run = startDoomRun({ seed: 5, mechanics: QUIET });
+    toT0(run);
+    const [px, py] = run.player.position;
+    const acid = priv<Set<string>>(run, 'acid');
+    acid.add(tileKey(px + 1, py));
+    run.step([walk(px + 1, py)]);
+    const entry = run.step().damage.find((hit) => hit.source === 'DoomAcidBlood');
+    expect(entry?.damage).toBeGreaterThanOrEqual(DOOM_ACID_MIN_HIT);
+    expect(entry?.damage).toBeLessThanOrEqual(DOOM_ACID_MAX_HIT);
+    expect(run.player.poisonState.poisonVarp).toBeGreaterThanOrEqual(VENOM_THRESHOLD);
+    const hits: number[] = [];
+    for (let tick = 0; tick < 14; tick++) {
+      const acidHit = run.step().damage.find((hit) => hit.source === 'DoomAcidBlood');
+      expect(acidHit).toBeDefined();
+      hits.push(acidHit!.damage);
+    }
+    // RSP: 3 to 7, never less, and the low end does come up.
+    expect(Math.min(...hits)).toBeGreaterThanOrEqual(3);
+    expect(Math.max(...hits)).toBeLessThanOrEqual(7);
+    expect(Math.min(...hits)).toBeLessThan(5);
+  });
+
+  it('spares a player immune to poison, venom or not, once the step into it has hit them', () => {
+    const run = startDoomRun({ seed: 5, mechanics: QUIET });
+    toT0(run);
+    // An antipoison's immunity alone, which ordinary venom would get through (RSP: 2 of 19 such ticks hit).
+    run.player.poisonState = { ...run.player.poisonState, poisonVarp: -20 };
+    const [px, py] = run.player.position;
+    priv<Set<string>>(run, 'acid').add(tileKey(px + 1, py));
+    run.step([walk(px + 1, py)]);
+    expect(run.step().damage.map((hit) => hit.source)).toContain('DoomAcidBlood');
+    expect(run.player.poisonState.poisonVarp).toBeLessThan(0);
+    for (let tick = 0; tick < 4; tick++)
+      expect(run.step().damage.map((hit) => hit.source)).not.toContain('DoomAcidBlood');
+  });
+
+  it('is sprayed by a thrall hit too', () => {
+    const run = startDoomRun({ seed: 6, mechanics: QUIET });
+    toT0(run);
+    const encounter = run.encounter as DoomEncounter;
+    const pending = () => priv<unknown[]>(run, 'pendingAcid').length;
+    const before = pending();
+    encounter.onPlayerAttackResolved(
+      {
+        tick: run.engine.currentTick,
+        targetId: 'doom-boss',
+        attackType: 'magic',
+        effectiveDamage: 3,
+        via: 'thrall',
+      } as never,
+      { world: run.world, tickEvents: { emit: () => {} } } as never,
+    );
+    expect(pending()).toBeGreaterThan(before);
+  });
+});
+
+describe('the shield and the punish (J-2025-08-20)', () => {
+  it('a hit launched before his shielded form harms the shield whatever the weapon', () => {
+    let checked = false;
+    for (let seed = 1; seed <= 30 && !checked; seed++) {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      toT0(run);
+      run.step([equip(ITEM.twistedBow)]);
+      run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'standard' || entry.name === 'rock'), 40);
+      run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'standard' || entry.name === 'rock'), 40);
+      setDoomHp(run, Math.floor(run.boss()!.vitals.maxHp * 0.7));
+      let last: DoomTraceRow | null = null;
+      for (let tick = 0; tick < 40 && !checked; tick++) {
+        const row = run.step(last === null || last.playerShot === null ? [attack()] : []);
+        if (row.phase === 'shield' && row.bossForm === 14708) {
+          const form = priv<number | null>(run, 'shieldStartTick')!;
+          // The twisted bow is not demonbane: only an arrow loosed before the form can harm the shield.
+          if (row.engineTick <= form + 3 && row.bossHitsplats.some((hit) => hit > 0)) {
+            expect(row.messages).not.toContain('The demonic shield resists your attack!');
+            expect(row.bossHp).toBeLessThan(500);
+            checked = true;
+          }
+        }
+        last = row;
+      }
+    }
+    expect(checked).toBe(true);
+  });
+
+  it('after a punish, his standard attack takes the style of a rock projectile landing with it', () => {
+    /** The seed's next standard attack, with a rock projectile of `style` landing with it if given. */
+    const nextStandard = (seed: number, style: 'range' | 'magic' | null) => {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      toT0(run);
+      run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'standard'), 40);
+      const encounter = run.encounter as DoomEncounter;
+      const flight = (Reflect.get(encounter, 'config') as { standardFlightTicks: number }).standardFlightTicks;
+      const turn = Reflect.get(encounter, 'nextAttackTick') as number;
+      if (style) {
+        Reflect.set(encounter, 'afterPunish', true);
+        // It leaves its rock the tick before it lands, after his turn, so it takes none of his rolls.
+        priv<unknown[]>(run, 'pendingRockAttacks').push({
+          tick: turn + flight - 1,
+          style,
+          impactDelay: 1,
+          source: [25, 30],
+        });
+      }
+      const rows = run.stepUntil((row) => row.attacks.length > 0, 10);
+      return rows[rows.length - 1]!.attacks.find((entry) => entry.name === 'standard') ?? null;
+    };
+    let checked = false;
+    for (let seed = 1; seed <= 40 && !checked; seed++) {
+      const rolled = nextStandard(seed, null);
+      if (!rolled || rolled.style === 'melee') continue;
+      // A rock projectile of the other style than the one he rolls.
+      const other = rolled.style === 'range' ? 'magic' : 'range';
+      expect(nextStandard(seed, other)?.style).toBe(other);
+      checked = true;
+    }
+    expect(checked).toBe(true);
+  });
+});
+
+describe('the holy water (J-2025-08-06; RSP-1164, RSP-3342)', () => {
+  it('a punish kill throws seven waters, one landing a tick, each restoring its share and clearing acid', () => {
+    const found = findRun(
+      { mechanics: SAFE },
+      (row) => row.charge?.kind === 'melee' && row.engineTick === row.charge.startTick,
+      400,
+    );
+    const { run } = found;
+    run.player.prayerState = { ...run.player.prayerState, points: 10 };
+    setDoomHp(run, 1);
+    run.step([equip(ITEM.crystalHalberd)]);
+    let killed: DoomTraceRow | null = null;
+    for (let tick = 0; tick < 12 && !killed; tick++) {
+      const row = run.step(tick === 0 ? [attack()] : []);
+      if (row.stage !== 'fight') killed = row;
+    }
+    expect(killed).not.toBeNull();
+    const waters = projectilesOf(run).filter((cue) => cue.spotAnimId === DOOM_SPOTANIMS.holyWater);
+    expect(waters.map((cue) => cue.endDelayCycles)).toEqual([30, 60, 90, 120, 150, 180, 210]);
+    const centre = centreOf(killed!);
+    for (const cue of waters)
+      expect(apart((cue.target as { position: Coordinate }).position, centre)).toBeLessThanOrEqual(4);
+    // Acid around each landing tile, before it lands.
+    const acid = priv<Set<string>>(run, 'acid');
+    const landing = waters.map((cue) => (cue.target as { position: Coordinate }).position);
+    for (const [x, y] of landing) acid.add(tileKey(x + 1, y));
+    const before = run.player.prayerState.points;
+    const gains: number[] = [];
+    let previous = before;
+    for (let index = 0; index < 7; index++) {
+      run.step();
+      const [x, y] = landing[index]!;
+      expect(acid.has(tileKey(x + 1, y))).toBe(false);
+      gains.push(run.player.prayerState.points - previous);
+      previous = run.player.prayerState.points;
+    }
+    expect(gains.reduce((sum, gain) => sum + gain, 0)).toBe(24);
+    for (const gain of gains) expect([3, 4]).toContain(gain);
+  });
+});
+
+describe('demonic larvae (RSP, J-2025-08-06, J-2025-08-08)', () => {
+  it('a giant drops 8 to 12 tiles from his centre, toward the player', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const found = findRun({ mechanics: SAFE }, (row) => row.larvae.length > 0, 200, 200 + seed);
+      const row = found.rows[found.rows.length - 1]!;
+      const centre = centreOf(row);
+      const larva = row.larvae[0]!;
+      expect(apart(larva.tile, centre)).toBeGreaterThanOrEqual(8);
+      expect(apart(larva.tile, centre)).toBeLessThanOrEqual(12);
+      // On the player's side of him.
+      const toward =
+        (larva.tile[0] - centre[0]) * (row.playerTile[0] - centre[0]) +
+        (larva.tile[1] - centre[1]) * (row.playerTile[1] - centre[1]);
+      expect(toward).toBeGreaterThan(0);
+    }
+  });
+
+  it('wears the icon of its two prayers, and stays put while a hit that will kill it is on its way', () => {
+    const found = findRun({ mechanics: SAFE }, (row) => row.larvae.some((larva) => larva.style === 'range'), 200);
+    const { run } = found;
+    const larva = found.rows[found.rows.length - 1]!.larvae.find((entry) => entry.style === 'range')!;
+    expect(run.world.getNpc(larva.id)?.headIcon).toBe(8);
+    // Two demonbane arrows kill a giant: from the second's launch to its landing the larva does not move.
+    const first = run.step([attack({ id: larva.id })]);
+    expect(first.playerShot?.target).toBe(larva.id);
+    const second = run.step();
+    const lethal = second.playerShot ?? first.playerShot!;
+    const tile = [...run.world.getNpc(larva.id)!.position];
+    const rows = run.stepUntil(
+      () => !run.world.getNpc(larva.id)?.alive || run.engine.currentTick >= lethal.impactTick,
+      10,
+    );
+    for (const row of rows.slice(0, -1)) expect(row.larvae.find((entry) => entry.id === larva.id)?.tile).toEqual(tile);
+  });
+});
+
+describe('what the game draws (RSP)', () => {
+  it('opens with "Delve level: 8" in red', () => {
+    const run = startDoomRun({ seed: 1, mechanics: QUIET });
+    const first = run.step();
+    expect(first.messages).toContain('Delve level: 8');
+  });
+
+  it('charges with its clip, then its loop and glow every tick, its bar filling and his icon up', () => {
+    const found = findRun(
+      { mechanics: SAFE },
+      (row) => row.charge?.kind === 'melee' && row.engineTick === row.charge.startTick,
+      400,
+    );
+    const { run, rows } = found;
+    const start = rows[rows.length - 1]!;
+    expect(clipsOf(run)).toContain('charge');
+    const boss = run.boss()!;
+    expect(boss.chargeBar).toEqual({ startTick: start.charge!.startTick, endTick: start.charge!.fireTick });
+    expect(boss.headIcon).toBe(6);
+    for (let tick = 0; tick < 3; tick++) {
+      const row = run.step();
+      if (row.charge?.kind !== 'melee') break;
+      expect(clipsOf(run)).toContain('chargeLoop');
+      expect(graphicsOf(run).map((graphic) => graphic.spotAnimId)).toContain(DOOM_SPOTANIMS.beamChargeUp);
+    }
+  });
+
+  it('fires the beam as its five projectiles, the hit a tick later with its impact on the player', () => {
+    const found = findRun({ mechanics: SAFE }, (row) => row.attacks.some((entry) => entry.name === 'beam'), 600);
+    const beam = projectilesOf(found.run);
+    expect(beam.map((cue) => cue.spotAnimId)).toEqual([
+      DOOM_SPOTANIMS.beamHead,
+      DOOM_SPOTANIMS.beamMiddle,
+      DOOM_SPOTANIMS.beamMiddle,
+      DOOM_SPOTANIMS.beamMiddle,
+      DOOM_SPOTANIMS.beamEnd,
+    ]);
+    expect(beam.map((cue) => cue.endDelayCycles)).toEqual([25, 26, 27, 28, 29]);
+    const next = found.run.step();
+    expect(next.damage.map((entry) => entry.source)).toContain('DoomBeam');
+    expect(graphicsOf(found.run).map((graphic) => graphic.spotAnimId)).toContain(DOOM_SPOTANIMS.beamImpact);
+  });
+
+  it('shows the shield in its own colours, and his name with the delve on the overlay', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toShield(run);
+    run.step();
+    const boss = run.boss()!;
+    expect(boss.hudShieldBar).toBe(true);
+    expect(boss.hudName).toBe('Doom of Mokhaiotl (Level 8)');
+  });
+
+  it('burrows with its spotanim, the rocks falling 20 cycles late and the camera shaking until his form', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    toShield(run);
+    setDoomHp(run, 2);
+    let burrowTick: number | null = null;
+    run.stepUntil(
+      (row) => {
+        if (burrowTick === null && clipsOf(run).includes('burrow')) burrowTick = row.engineTick;
+        return burrowTick !== null;
+      },
+      40,
+      (last) => (last === null || last.playerShot === null ? [attack()] : []),
+    );
+    const graphics = graphicsOf(run);
+    expect(graphics.map((graphic) => graphic.spotAnimId)).toContain(DOOM_SPOTANIMS.burrow);
+    const falling = graphics.filter((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.fallingRock);
+    expect(falling.length).toBeGreaterThanOrEqual(15);
+    for (const rock of falling) expect(rock.delayCycles).toBe(20);
+    expect(run.visuals().shake).toEqual({ from: burrowTick, until: burrowTick! + 5 });
+    // The shake is a few units on each axis, every client cycle of it, and none after.
+    const state = { encounter: { kind: 'doom', state: run.state(), visuals: run.visuals() } } as never;
+    expect(doomCameraShake(state, burrowTick! + 0.5)).not.toBeNull();
+    expect(doomCameraShake(state, burrowTick! + DOOM_SHAKE.burrowTicks)).toBeNull();
+  });
+
+  it('places the eye with its spawn graphic and, 60 cycles on, its telegraph', () => {
+    const run = startDoomRun({ seed: 3, mechanics: SAFE });
+    toBurrow(run);
+    let found = false;
+    for (let tick = 0; tick < 20 && !found; tick++) {
+      run.step();
+      const graphics = graphicsOf(run);
+      const spawn = graphics.find((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.dashTelegraphSpawn);
+      if (!spawn) continue;
+      const telegraph = graphics.find((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.dashTelegraph);
+      expect(telegraph?.delayCycles).toBe(60);
+      expect(tileOf(telegraph!)).toEqual(tileOf(spawn));
+      found = true;
+    }
+    expect(found).toBe(true);
+  });
+
+  it('shatters a rock up in the air, its debris falling onto each marked tile', () => {
+    const found = findRun({ mechanics: SAFE }, (row) => row.attacks.some((entry) => entry.name === 'rock'), 400);
+    const { run } = found;
+    const rows = run.stepUntil(
+      () =>
+        graphicsOf(run).some(
+          (graphic) =>
+            graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitRange ||
+            graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitMagic,
+        ),
+      12,
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    const graphics = graphicsOf(run);
+    const split = graphics.find(
+      (graphic) =>
+        graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitRange || graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitMagic,
+    )!;
+    expect(split.height).toBe(244);
+    const shadows = graphics.filter((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.debrisShadow).map(tileOf);
+    const debris = projectilesOf(run).filter((cue) => DOOM_DEBRIS_SPOTANIMS.includes(cue.spotAnimId));
+    expect(debris.map((cue) => (cue.target as { position: Coordinate }).position)).toEqual(shadows);
+    for (const cue of debris)
+      expect(cue.endDelayCycles).toBe(
+        60 + 3 * apart(tileOf(split)!, (cue.target as { position: Coordinate }).position),
+      );
+  });
+
+  it("marks the solid rock's tile and 20 to 25 picks of the 9 by 9 a rock, the second rock none the first marked", () => {
+    const firsts: number[] = [];
+    const seconds: number[] = [];
+    for (let seed = 1; seed <= 40 && seconds.length < 8; seed++) {
+      const found = findRun(
+        { mechanics: QUIET },
+        (row) => row.attacks.some((entry) => entry.name === 'rock'),
+        300,
+        200 + seed,
+      );
+      const { run } = found;
+      const tiles: Coordinate[][] = [];
+      let solid: Coordinate | null = null;
+      for (let tick = 0; tick < 12 && tiles.length < 2; tick++) {
+        // Where the player stood as the tick began: the first rock's landing may shove them off it this tick.
+        const stood = [...run.player.position] as Coordinate;
+        run.step();
+        const shadows = graphicsOf(run)
+          .filter((graphic) => graphic.spotAnimId === DOOM_SPOTANIMS.debrisShadow)
+          .map((graphic) => tileOf(graphic)!);
+        if (shadows.length === 0) continue;
+        solid = stood;
+        // RSP: every mark within 4 tiles of the solid rock's, the player's own.
+        for (const tile of shadows) expect(apart(tile, solid)).toBeLessThanOrEqual(4);
+        tiles.push(shadows);
+      }
+      if (tiles.length < 2 || !solid) continue;
+      const [first, second] = tiles as [Coordinate[], Coordinate[]];
+      const keys = new Set(first.map(([x, y]) => tileKey(x, y)));
+      expect(second.filter(([x, y]) => keys.has(tileKey(x, y)))).toEqual([]);
+      firsts.push(first.length);
+      seconds.push(second.length);
+    }
+    expect(seconds.length).toBeGreaterThanOrEqual(8);
+    // At most 26: the solid tile and 25 picks. A first rock in open floor keeps every pick (RSP: 22 to 26).
+    for (const count of firsts) expect(count).toBeLessThanOrEqual(26);
+    expect(Math.max(...firsts)).toBeGreaterThanOrEqual(22);
+    // The second rock loses the picks the first marked (RSP: 15 to 20 to the first's 22 to 26).
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    expect(mean(seconds)).toBeLessThan(mean(firsts));
+  });
+
+  it('a rock thrown just before he dies still splits after, its debris falling harmlessly, and forms no rock', () => {
+    const found = findRun({ mechanics: SAFE }, (row) => row.attacks.some((entry) => entry.name === 'rock'), 300);
+    const { run } = found;
+    const rocksBefore = run.visuals().rocks.length;
+    run.step([pray('missiles')]);
+    const killed = killDoom(run);
+    expect(killed.stage).not.toBe('fight');
+    const splits: number[] = [];
+    const damage: string[] = [];
+    let debris = 0;
+    // Up to the victory screen (`DOOM_VICTORY_DELAY_TICKS` from the killing tick), when the run stops: both rocks
+    // split before it, six and nine ticks after the throw.
+    while (run.engine.currentTick < killed.engineTick - 1 + DOOM_VICTORY_DELAY_TICKS) {
+      const row = run.step();
+      if (
+        graphicsOf(run).some(
+          (graphic) =>
+            graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitRange ||
+            graphic.spotAnimId === DOOM_SPOTANIMS.rockSplitMagic,
+        )
+      )
+        splits.push(row.engineTick);
+      debris += projectilesOf(run).filter((cue) => DOOM_DEBRIS_SPOTANIMS.includes(cue.spotAnimId)).length;
+      damage.push(...row.damage.map((entry) => entry.source));
+    }
+    const thrown = found.rows[found.rows.length - 1]!.engineTick;
+    expect(splits).toEqual([thrown + 6, thrown + 9]);
+    expect(debris).toBeGreaterThan(0);
+    // Nor does it switch his victim's prayers off.
+    expect(run.player.activePrayer).not.toBeNull();
+    expect(damage).toEqual([]);
+    expect(run.visuals().rocks.length).toBe(rocksBefore);
+  });
+
+  it('names his larvae, the volatile earth and the earthen shield as the cache does', () => {
+    const named = (npcTypeId: number) => npcDisplayName({ npcTypeId, archetypeId: 'stand-in' });
+    expect(named(DOOM_RANGE_LARVA_NPC_ID)).toBe('Demonic range larva');
+    expect(named(DOOM_MAGIC_LARVA_NPC_ID)).toBe('Demonic magic larva');
+    expect(named(DOOM_MELEE_LARVA_NPC_ID)).toBe('Demonic melee larva');
+    expect(named(DOOM_GIANT_RANGE_LARVA_NPC_ID)).toBe('Giant demonic range larva');
+    expect(named(DOOM_GIANT_MAGIC_LARVA_NPC_ID)).toBe('Giant demonic magic larva');
+    expect(named(DOOM_VOLATILE_EARTH_NPC_ID)).toBe('Volatile earth');
+    expect(named(DOOM_EARTHEN_SHIELD_NPC_ID)).toBe('Earthen shield');
+  });
+
+  it('dies with his despawn spotanim', () => {
+    const run = startDoomRun({ seed: 2, mechanics: QUIET });
+    toT0(run);
+    killDoom(run);
+    expect(graphicsOf(run).map((graphic) => graphic.spotAnimId)).toContain(DOOM_SPOTANIMS.despawn);
+  });
+});
+
+describe('the sound of his being struck (RSP)', () => {
+  it('sounds once on each tick a block or damage splat lands on him, from his centre tile, and never for a splash', () => {
+    const seen = { struck: 0, blocks: 0, splashes: 0, multiple: 0 };
+    // The halberd's special hits a large target twice on one tick: still one sound.
+    for (const weapon of [ITEM.purgingStaff, ITEM.twistedBow, ITEM.crystalHalberd]) {
+      const run = startDoomRun({ seed: 6, mechanics: QUIET });
+      toT0(run);
+      run.step([equip(weapon)]);
+      run.step(weapon === ITEM.crystalHalberd ? [spec(), attack()] : [attack()]);
+      for (let tick = 0; tick < 90 && run.state().stage === 'fight'; tick++) {
+        run.step(weapon === ITEM.crystalHalberd && tick % 12 === 0 ? [spec()] : []);
+        const boss = run.boss();
+        if (!boss) continue;
+        const events = run.engine.getLastTickEvents() as unknown as Record<string, unknown>[];
+        const splats = events.filter(
+          (event) =>
+            event.type === 'hitsplat_spawned' &&
+            event.targetId === boss.id &&
+            (event.hitsplatType === 'damage' || event.hitsplatType === 'block'),
+        );
+        const splashes = events.filter(
+          (event) =>
+            event.type === 'hit_applied' &&
+            event.targetId === boss.id &&
+            event.accurate === false &&
+            String(event.attackKind).startsWith('magic'),
+        ).length;
+        const struck = struckOf(run);
+        expect(struck.length).toBe(splats.length > splashes ? 1 : 0);
+        if (struck.length > 0) expect(struck[0]).toEqual([boss.position[0] + 2, boss.position[1] + 2]);
+        seen.struck += struck.length;
+        seen.splashes += splashes;
+        seen.blocks += splats.filter((event) => event.hitsplatType === 'block').length - splashes;
+        if (splats.length - splashes > 1) seen.multiple += 1;
+      }
+    }
+    expect(seen.struck).toBeGreaterThan(10);
+    expect(seen.splashes).toBeGreaterThan(0);
+    expect(seen.blocks).toBeGreaterThan(0);
+    expect(seen.multiple).toBeGreaterThan(0);
+  });
+});

@@ -1,0 +1,502 @@
+.tile-marker-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100100;
+  pointer-events: none;
+}
+
+.tile-marker-picker {
+  position: fixed;
+  width: 244px;
+  background: var(--color-bg-solid);
+  border: 1px solid var(--modal-card-border);
+  border-top: 2px solid var(--chrome-cap-edge);
+  border-radius: var(--modal-radius);
+  box-shadow: var(--modal-card-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: tile-marker-picker-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes tile-marker-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tile-marker-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  background: var(--chrome-cap-bg);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tile-marker-picker-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.tile-marker-picker-title {
+  font-family: "RuneScape Bold 12", sans-serif;
+  font-size: 16px;
+  line-height: 1.15;
+  color: var(--color-secondary);
+  text-shadow: 1px 1px 0 #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-marker-picker-subtitle {
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.tile-marker-picker-identity {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tile-marker-picker-current-name {
+  font-family: "RuneScape Bold 12", sans-serif;
+  font-size: 16px;
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+
+.tile-marker-picker-current {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border);
+}
+
+.tile-marker-picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 12px;
+}
+
+.tile-marker-picker-field {
+  display: flex;
+  gap: 8px;
+}
+
+.tile-marker-picker-sv {
+  flex: 1;
+  min-width: 0;
+  height: 132px;
+  display: block;
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background:
+    linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, transparent),
+    var(--tile-marker-picker-hue, #ff0000);
+  cursor: crosshair;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+}
+
+.tile-marker-picker-sv:hover {
+  border-color: var(--color-primary-structure);
+}
+
+.tile-marker-picker-sv-indicator {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.tile-marker-picker-hue {
+  width: 16px;
+  flex-shrink: 0;
+  height: 132px;
+  display: block;
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  background: linear-gradient(to bottom, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  cursor: ns-resize;
+  overflow: visible;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+}
+
+.tile-marker-picker-hue:hover {
+  border-color: var(--color-primary-structure);
+}
+
+.tile-marker-picker-hue-thumb {
+  position: absolute;
+  left: 50%;
+  width: 20px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  background: var(--color-secondary);
+  border: 1px solid #101010;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+
+.tile-marker-picker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tile-marker-picker-section-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.tile-marker-picker-section-value {
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  text-transform: none;
+  color: var(--color-secondary);
+}
+
+.tile-marker-picker-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tile-marker-swatch {
+  width: 100%;
+  height: 20px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border);
+  padding: 0;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tile-marker-swatch:hover {
+  border-color: var(--color-primary-structure);
+}
+
+.tile-marker-swatch.selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.tile-marker-picker-hex-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.tile-marker-picker-hex-input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  color: var(--color-secondary);
+  font-family: "RuneScape Plain 12", sans-serif;
+  font-size: 16px;
+  padding: 7px 10px;
+  outline: none;
+  border-radius: 2px;
+  text-shadow: 1px 1px 0 #000;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tile-marker-picker-hex-input:hover {
+  border-color: var(--color-primary-structure);
+}
+
+.tile-marker-picker-hex-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.tile-marker-picker-hex-preview {
+  flex-shrink: 0;
+  width: 32px;
+  border-radius: 2px;
+  border: 1px solid var(--color-border);
+}
+
+.tile-marker-picker-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--color-surface-inset);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+}
+
+.tile-marker-picker-range:focus {
+  outline: none;
+}
+
+.tile-marker-picker-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border-radius: 2px;
+}
+
+.tile-marker-picker-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  background: var(--color-secondary);
+  border: 1px solid #101010;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tile-marker-picker-range:hover::-webkit-slider-thumb {
+  background: var(--color-primary);
+}
+
+.tile-marker-picker-range::-moz-range-track {
+  height: 6px;
+  background: var(--color-surface-inset);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+}
+
+.tile-marker-picker-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--color-secondary);
+  border: 1px solid #101010;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tile-marker-picker-range:hover::-moz-range-thumb {
+  background: var(--color-primary);
+}
+
+.tile-marker-picker-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 9px 12px;
+  background: var(--chrome-cap-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+.tile-marker-picker-footer .osrs-btn {
+  min-width: 78px;
+  padding: 6px 14px;
+  font-size: 16px;
+}
+
+.tile-marker-panel {
+  border-bottom: none;
+}
+
+.tile-marker-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tile-marker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tile-marker-title {
+  color: var(--color-text-muted);
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.tile-marker-count-badge {
+  color: var(--color-text-muted);
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  border: 1px solid var(--color-border-translucent);
+  border-radius: 8px;
+  padding: 1px 6px;
+  background: var(--color-surface-translucent);
+}
+
+.tile-marker-panel-list {
+  max-height: 140px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  padding: 6px;
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+.tile-marker-panel-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.tile-marker-panel-list::-webkit-scrollbar-track {
+  background: var(--color-surface-inset);
+}
+
+.tile-marker-panel-list::-webkit-scrollbar-thumb {
+  background: var(--color-primary-structure);
+  border: 1px solid #101010;
+}
+
+.tile-marker-panel-list::-webkit-scrollbar-thumb:hover {
+  background: var(--color-surface-hover);
+}
+
+.tile-marker-panel-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-secondary);
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  padding: 4px 6px;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tile-marker-panel-item:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--color-border-translucent);
+}
+
+.tile-marker-panel-item-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tile-marker-panel-item-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tile-marker-panel-item-swatch {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border: 1px solid var(--color-primary-structure);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.tile-marker-panel-remove-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tile-marker-panel-remove-btn:hover {
+  color: var(--color-accent-text);
+  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+}
+
+.tile-marker-panel-clear-btn {
+  flex: 1;
+  padding: 4px 8px;
+  font-family: "RuneScape Plain 11", sans-serif;
+  font-size: 16px;
+  line-height: 16px;
+  color: var(--color-secondary);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tile-marker-panel-clear-btn:hover:not(:disabled) {
+  background: var(--color-bg-solid);
+  border-color: var(--color-primary-structure);
+  color: var(--color-accent-text);
+}
+
+.tile-marker-panel-clear-btn:active:not(:disabled) {
+  background: var(--color-surface-inset);
+}
