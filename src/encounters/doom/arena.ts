@@ -2,7 +2,7 @@ import type { ArenaConfig } from '../../core/arena/ArenaConfig';
 import { CollisionFlag } from '../../rs/collision/CollisionFlag';
 import { createCollisionMap, overlayCollisionMap } from '../../rs/collision/WalkabilityAnalyzer';
 import type { Coordinate } from '../../types/simulation';
-import { DOOM_ARENA_CUTS, DOOM_ARRIVAL_TILE, DOOM_FLOOR, DOOM_SPAWN_TILE } from './constants';
+import { DOOM_ARENA_CUTS, DOOM_ARRIVAL_TILE, DOOM_FLOOR, DOOM_SIZE, DOOM_SPAWN_TILE } from './constants';
 
 export const tileKey = (x: number, y: number): string => `${x},${y}`;
 
@@ -65,6 +65,17 @@ export function composeDoomArena(base: ArenaConfig, rocks: readonly Coordinate[]
     walkableTiles?.delete(tileKey(x, y));
   }
   return { bounds: base.bounds, walkableTiles, collisionMap: base.collisionMap ? collisionMap : null };
+}
+
+/**
+ * The tile a spray of acid falls on, from his south-west tile: `lateral` tiles along the edge that faces
+ * `side` (0 to his width less one) and `depth` tiles out from it, 0 being his own edge row ("also under
+ * itself"). Simulator policy 6. One rule for the fight's sprays and the acid a run opens with.
+ */
+export function doomSprayTile(boss: Coordinate, side: Coordinate, lateral: number, depth: number): Coordinate {
+  const [vx, vy] = side;
+  const edge = vx > 0 || vy > 0 ? DOOM_SIZE - 1 : 0;
+  return vx !== 0 ? [boss[0] + edge + vx * depth, boss[1] + lateral] : [boss[0] + lateral, boss[1] + edge + vy * depth];
 }
 
 /**

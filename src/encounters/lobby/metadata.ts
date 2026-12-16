@@ -6,6 +6,7 @@ import { LEVIATHAN_NPC_ID } from '../../npcs/leviathan/leviathan';
 import { VARDORVIS_NPC_ID } from '../../npcs/vardorvis/vardorvis';
 import { ZULRAH_RANGED_NPC_ID } from '../../npcs/zulrah/constants';
 import { BANDOS_KIND, DOOM_KIND, LEVIATHAN_KIND, VARDORVIS_KIND } from '../catalog';
+import { DOOM_DESCRIPTION } from '../doom/controls';
 
 export interface PortalDefinition {
   position: [number, number];
@@ -179,7 +180,8 @@ const LOBBY_STATUES: readonly LobbyStatue[] = [
     card: {
       encounterKind: DOOM_KIND,
       displayName: 'Doom of Mokhaiotl',
-      description: 'Delve 8 of the Doom of Mokhaiotl: the playtest of this encounter.',
+      // What kind of start it is, in the encounter's own words (policy 1).
+      description: DOOM_DESCRIPTION,
     },
     // His idle stands about 1.4 tiles tall at the default display size, a broad, low figure: this sets him about
     // 2.8 tall, as the others stand.

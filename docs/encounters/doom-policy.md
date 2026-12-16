@@ -14,10 +14,12 @@ fight.
 ### 1. A practice start on delve 8's first tick
 
 A run opens on delve 8's first tick with the chosen loadout at full Hitpoints, prayer and special energy,
-a clean floor, no rocks and no Demonic Charge. In the game a player reaches delve 8 with what delves 1 to 7
-left: acid, Demonic Charge stacks, spent supplies and unregenerated special energy. The encounter's
-description and the infobox say which kind of start this is. A new attempt is the ordinary Restart fight,
-which opens the same clean start again; leaving the encounter and coming back does the same. A kill ends
+no rocks and no Demonic Charge, on the acid the Starting acid setup lays (policy 23: delve 8's by default).
+In the game a player reaches delve 8 with what delves 1 to 7 left: Demonic Charge stacks, spent supplies and
+unregenerated special energy, and the acid of delves 6 and 7. The encounter's description and the infobox
+say which kind of start this is. A new attempt is the ordinary Restart fight,
+which opens the same kind of start again, its acid drawn afresh; leaving the encounter and coming back does
+the same. A kill ends
 the run with the victory screen, and the chat line gives the delve's duration only (the game's total
 covers the whole run). Tests: `DoomEncounter.test.ts` "opens on tick 1 as a practice start" and "clearing
 delve 8", `doomRestart.test.ts`.
@@ -146,3 +148,22 @@ known. [Open question 24.]
 Which of the two ticks his shot clock fires on is drawn at random as he starts to burrow, an even chance of
 each. The captures show both, 6 or 7 ticks after the form change, and no link to his last beam. [Open
 question 25.]
+
+### 23. The acid a run opens with
+
+The Starting acid setup has three values: None (a clean floor), Delve 8 (the default) and Deep delve. Delve 8
+lays what delves 6 and 7 left, since the floor is cleared once on reaching delve 6 (facts spec); Deep delve
+lays those two and then delve 8's rules four times over, as delve 12 opens. Where a real run's acid lies
+follows how its earlier delves were fought, which a run that starts on delve 8 does not have, so it is drawn:
+
+- each delve behind the run takes one side of him, an even chance of each of the four;
+- delves 6 and 7 each leave 9 to 27 new pools, and each pass of delve 8's rules 12 to 20, evenly (the
+  normal-mode recordings' ranges);
+- up to half of a delve's pools, evenly, are laid from one place he surfaced in, anywhere his footprint fits
+  the floor, and the rest from where delve 8 finds him;
+- each pool falls by the fight's own spray rule (policy 6) on a floor tile with no pool yet, and is given up
+  after 40 draws that find none.
+
+It is drawn from the run seed alone, a stream to each delve, so the fight's own rolls are the same whatever
+the floor opens with. It is the run's setup: read before the first tick, kept by a recording, and a new
+attempt draws it afresh. Its pools burn as his sprays' do. [Open question 26.]

@@ -146,7 +146,11 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
     // Version 1 plays back only.
     replayVersion: 2,
   },
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 2 },
+  // 2: larvae crawl and cost no attack delay until the killing shot, his burrow shots keep one clock, and the rock
+  // where his centre stops outlasts the run. 1 plays back only.
+  // 3: a run opens on the acid delves 6 and 7 left (the Starting acid setup, on by default). 1 and 2, recorded on
+  // a clean floor, play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 3 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

@@ -54,6 +54,7 @@ import {
   doomFloorTiles,
   doomPlaceholderArena,
   doomSpawnTile,
+  doomSprayTile,
   isCoveredByRock,
   tileKey,
 } from './arena';
@@ -146,7 +147,15 @@ import {
   DOOM_VOLATILE_EARTH_COUNT,
   type DoomDelveConfig,
 } from './constants';
-import { buildDoomControls, DOOM_ATTACKS_KEY, DOOM_LARVAE_KEY } from './controls';
+import {
+  buildDoomControls,
+  DOOM_ATTACKS_KEY,
+  DOOM_LARVAE_KEY,
+  DOOM_STARTING_ACID_DEFAULT,
+  DOOM_STARTING_ACID_KEY,
+  type DoomStartingAcid,
+  doomStartingAcidOf,
+} from './controls';
 import type {
   DoomAttackName,
   DoomAttackStyle,
@@ -156,6 +165,7 @@ import type {
   DoomStage,
   DoomVisuals,
 } from './snapshot';
+import { doomStartingPools } from './startingAcid';
 
 /** Clip keys the render config maps to the Doom's sequences. */
 export const DOOM_CLIPS = {
@@ -352,9 +362,10 @@ function facingAngle(from: readonly [number, number], to: readonly [number, numb
 }
 
 /**
- * The Doom of Mokhaiotl's delve 8, from its first tick: a practice start with the chosen loadout, a
- * clean floor and no Demonic Charge (docs/encounters/doom-policy.md, policy 1). A real run reaches
- * delve 8 with what delves 1 to 7 left.
+ * The Doom of Mokhaiotl's delve 8, from its first tick: a practice start with the chosen loadout, no
+ * Demonic Charge and the acid the Starting acid setup lays, delve 8's by default
+ * (docs/encounters/doom-policy.md, policies 1 and 23). A real run reaches delve 8 with what delves 1 to 7
+ * left.
  *
  * The encounter owns the sequencing (attack turns, the shield, burrow and shockwave phases, larva
  * and hazard schedules, and the outcome). The actors only carry identity
@@ -384,6 +395,10 @@ export class DoomEncounter implements Encounter {
 
   private attacksEnabled = true;
   private larvaeEnabled = true;
+  /** The acid the run opens with: the run's setup, read at its start alone (`configureRunStart`). */
+  private startingAcid: DoomStartingAcid = DOOM_STARTING_ACID_DEFAULT;
+  /** A reconstructed run keeps its recorded start, whatever the viewer's own setup says. */
+  readonly runStartMechanicsKeys = [DOOM_STARTING_ACID_KEY];
   private nextAttackTick = 0;
   private attacksMade = 0;
   private turnsSinceLarva = 0;
@@ -511,6 +526,7 @@ export class DoomEncounter implements Encounter {
     this.visualRandom = mulberry32(visualSeed(this.runSeed));
     this.npcDefinitions = createDoomNpcDefinitions();
     this.openFight();
+    this.layStartingAcid();
   }
 
   // --- Run setup -----------------------------------------------------------------------------------
@@ -551,6 +567,26 @@ export class DoomEncounter implements Encounter {
     this.attackLog = [];
     this.pendingSplashes = [];
     this.openFight();
+    this.layStartingAcid();
+  }
+
+  /** The run's setup: the acid it opens with. Laid again on a tick-zero edit, from the run seed alone. */
+  configureRunStart(mechanics: Readonly<Partial<MechanicsConfig>>): void {
+    const level = doomStartingAcidOf(mechanics[DOOM_STARTING_ACID_KEY]);
+    if (level === this.startingAcid) return;
+    this.startingAcid = level;
+    this.layStartingAcid();
+  }
+
+  /** Puts the opening acid on the floor (simulator policy 23). Only ever called before the first tick. */
+  private layStartingAcid(): void {
+    for (const key of this.acid) this.rotations.delete(`acid:${key}`);
+    this.acid = new Set();
+    for (const { tile, rotation } of doomStartingPools(this.startingAcid, this.runSeed)) {
+      const key = tileKey(tile[0], tile[1]);
+      this.acid.add(key);
+      this.rotations.set(`acid:${key}`, rotation);
+    }
   }
 
   getSeeds(): { runSeed: number } {
@@ -2325,11 +2361,10 @@ export class DoomEncounter implements Encounter {
   /** W-S, W-A: each hit he takes sprays acid under him and up to a few tiles out on the delve's side. */
   private sprayAcid(boss: NpcActor, ctx: Pick<EncounterContext, 'tick' | 'tickEvents'>): void {
     if (!this.acidDirection || this.phase !== 'normal') return;
-    const [vx, vy] = DIRECTION_VECTOR[this.acidDirection];
+    const side = DIRECTION_VECTOR[this.acidDirection];
     const [low, high] = this.config.acidTiles;
     const count = low + Math.floor(this.random() * (high - low + 1));
     const floor = new Set(doomFloorTiles());
-    const [bx, by] = boss.position;
     const centre = this.centreOf(boss);
     const projectiles: NpcProjectileCue[] = [];
     const graphics: EncounterGraphicCue[] = [];
@@ -2337,9 +2372,7 @@ export class DoomEncounter implements Encounter {
       const lateral = Math.floor(this.random() * DOOM_SIZE);
       // 0 is his own edge row ("also under itself"); the rest lie beyond it.
       const depth = Math.floor(this.random() * (this.config.acidRange + 1));
-      const edge = vx > 0 || vy > 0 ? DOOM_SIZE - 1 : 0;
-      const tile: Coordinate =
-        vx !== 0 ? [bx + edge + vx * depth, by + lateral] : [bx + lateral, by + edge + vy * depth];
+      const tile = doomSprayTile(boss.position, side, lateral, depth);
       const key = tileKey(tile[0], tile[1]);
       if (!floor.has(key) || this.rocks.has(key)) continue;
       this.pendingAcid.push({ key, tick: ctx.tick + DOOM_ACID_LAND_TICKS });

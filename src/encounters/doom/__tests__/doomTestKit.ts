@@ -6,7 +6,7 @@
  */
 import { afterEach } from 'vitest';
 import { getArenaAllowUnboundedFallback, getArenaConfig, setArenaConfig } from '../../../core/constants';
-import { DOOM_LARVAE_KEY } from '../controls';
+import { DOOM_LARVAE_KEY, DOOM_STARTING_ACID_KEY } from '../controls';
 import { attack, type DoomRun, type DoomRunOptions, type DoomTraceRow, startDoomRun } from '../trace';
 
 /** The encounter installs its arena globally (rocks change it); each suite puts the original back. */
@@ -16,10 +16,12 @@ export function restoreArenaAfterEach(): void {
   afterEach(() => setArenaConfig(originalArena, originalFallback));
 }
 
-/** A player who cannot die: for scenarios that are not about dying. */
-export const SAFE = { infiniteHealth: true } as const;
+/** A clean floor: for scenarios that are not about the acid earlier delves left (policy 23). */
+export const CLEAN = { [DOOM_STARTING_ACID_KEY]: 'none' } as const;
+/** A player who cannot die, on a clean floor: for scenarios that are not about dying. */
+export const SAFE = { ...CLEAN, infiniteHealth: true } as const;
 /** No larvae either. */
-export const QUIET = { infiniteHealth: true, [DOOM_LARVAE_KEY]: false } as const;
+export const QUIET = { ...SAFE, [DOOM_LARVAE_KEY]: false } as const;
 
 export interface FoundRun {
   readonly run: DoomRun;

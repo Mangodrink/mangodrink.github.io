@@ -207,7 +207,7 @@ describe('encounter registration invariants', () => {
       variantKinds: [],
       slug: 'doom',
       registered: true,
-      replayVersion: 2,
+      replayVersion: 3,
     });
     // Listed: the picker offers it. It has no lobby statue.
     expect(isEncounterListed('doom')).toBe(true);
@@ -225,17 +225,26 @@ describe('encounter registration invariants', () => {
     expect(encounterRegistry.getDescriptor('doom')?.credits).toEqual({
       authors: [{ name: 'Mango', github: 'Mangodrink' }],
     });
-    // No delve to choose: the fight is delve 8, and a new attempt is the ordinary Restart fight.
+    // No delve to choose: the fight is delve 8, and a new attempt is the ordinary Restart fight. Its one setup
+    // choice is the acid the floor opens with, delve 8's by default.
     const controls = encounterControlsForKind('doom');
     expect(controls?.mechanicsToggles.map((toggle) => toggle.key)).toEqual([
+      'doomStartingAcid',
       'doomAttacks',
       'doomLarvae',
       'infiniteHealth',
       'infinitePrayer',
       'infiniteSpecialAttack',
     ]);
-    expect(controls?.mechanicsToggles.some((toggle) => toggle.setup)).toBe(false);
-    expect(controls?.defaultMechanicsConfig).toMatchObject({ doomAttacks: true, doomLarvae: true });
+    expect(controls?.mechanicsToggles.filter((toggle) => toggle.setup).map((toggle) => toggle.key)).toEqual([
+      'doomStartingAcid',
+    ]);
+    expect(controls?.mechanicsToggles[0]?.choices?.map((choice) => choice.value)).toEqual(['none', 'delve8', 'deep']);
+    expect(controls?.defaultMechanicsConfig).toMatchObject({
+      doomAttacks: true,
+      doomLarvae: true,
+      doomStartingAcid: 'delve8',
+    });
     expect(controls?.defaultMechanicsConfig).not.toHaveProperty('doomStartDelve');
     expect(SLUG_TO_KIND.get('doom')).toBe('doom');
     expect(LOBBY_PORTALS.filter((portal) => portal.encounterKind === 'doom')).toEqual([]);

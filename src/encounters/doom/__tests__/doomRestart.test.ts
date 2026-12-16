@@ -20,7 +20,8 @@ import {
   reconstructReplayPrefix,
 } from '../../simulationEngineFactory';
 import { DOOM_BOSS_ID } from '../constants';
-import type { DoomPublicState } from '../snapshot';
+import type { DoomPublicState, DoomVisuals } from '../snapshot';
+import { doomStartingPools } from '../startingAcid';
 import { createDoomFixtureObjTypeLoader } from '../trace';
 import { restoreArenaAfterEach } from './doomTestKit';
 
@@ -82,7 +83,7 @@ function playUntilDead(engine: SimulationEngine, recorder?: ReplayRecorder, maxT
 }
 
 describe('Restart fight', () => {
-  it('after a death with his next hit in flight and rocks on the floor, opens delve 8 clean', () => {
+  it('after a death with his next hit in flight and rocks on the floor, opens delve 8 afresh', () => {
     // Found rather than pinned: the first combat seed whose death leaves a Doom hit due after it.
     let engine: SimulationEngine | null = null;
     for (let seed = 1; seed <= 40 && engine === null; seed++) {
@@ -102,7 +103,15 @@ describe('Restart fight', () => {
     expect(engine!.getState().isAlive).toBe(true);
     expect(engine!.getState().npcs).toEqual([]);
     expect(doom(engine!)).toMatchObject({ stage: 'arrival', phase: 'normal', demonicCharge: 0, charge: null });
-    expect(engine!.getEncounterSnapshot()).toMatchObject({ visuals: { acid: [], rocks: [], hole: null } });
+    // The floor is the new run's own opening acid (policy 23), with nothing of the attempt before on it.
+    const opening = doomStartingPools(
+      'delve8',
+      (engine!.getRunConfig().encounter!.seeds as { runSeed: number }).runSeed,
+    );
+    const keys = (tiles: readonly (readonly number[])[]) => tiles.map(([x, y]) => `${x},${y}`).sort();
+    const snapshot = engine!.getEncounterSnapshot() as unknown as { visuals: DoomVisuals };
+    expect(keys(snapshot.visuals.acid)).toEqual(keys(opening.map((pool) => pool.tile)));
+    expect(snapshot.visuals).toMatchObject({ rocks: [], hole: null });
     expect(getArenaConfig()).toEqual(pristineArena);
   });
 });

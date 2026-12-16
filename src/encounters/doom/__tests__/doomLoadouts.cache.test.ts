@@ -16,7 +16,7 @@ import { createSimulationEngineForNewRun } from '../../simulationEngineFactory';
 import { DOOM_BOSS_ID } from '../constants';
 import { DOOM_ATTACKS_KEY } from '../controls';
 import type { DoomPublicState } from '../snapshot';
-import { restoreArenaAfterEach } from './doomTestKit';
+import { restoreArenaAfterEach, SAFE } from './doomTestKit';
 
 restoreArenaAfterEach();
 
@@ -39,7 +39,8 @@ describe.skipIf(skipWithoutRealCache('pinned'))('the Doom sets on delve 8 (pinne
   function newRun(loadout: Loadout, attacks: boolean, combatSeed = 0x10ad): SimulationEngine {
     const preset = EQUIPMENT_PRESETS.doom![loadout]!;
     return createSimulationEngineForNewRun({
-      encounterConfig: { kind: 'doom', mechanics: { [DOOM_ATTACKS_KEY]: attacks, infiniteHealth: true } },
+      // A clean floor: acid underfoot would take rolls from the stream the weapons' own hits are drawn from.
+      encounterConfig: { kind: 'doom', mechanics: { ...SAFE, [DOOM_ATTACKS_KEY]: attacks } },
       objTypeLoader,
       enableIntro: false,
       stats: createDefaultStats(),

@@ -45,8 +45,14 @@ more volleys, or a rule tying the count to free floor.
 
 W-S: four tiles per hit at delve 8; RLG: one to three acid locs at a time on delve 3. How it burns is now
 read off the packets (the step's hit the tick after, then hits only while envenomed: facts spec, "From the
-packets"). Where the four tiles go is not. **Choice (policy 6):** four tiles per hit within reach 7.
-**Would settle it:** a transcript of a delve 8 spray with its pool locs.
+packets"). **Choice (policy 6):** four tiles per hit, within his width and reach 7.
+
+**Outstanding mismatch.** The packets now show where the pools go, and it is wider than policy 6. Of 710
+pools laid at delve 8 and deeper while he stood where the delve found him (RSP, 63 delves): 517 fell within
+his width, 102 one column outside it, 50 two and 41 further; 631 fell 0 to 7 tiles out from his edge row, 37
+fell 8 to 10 out and 42 further under him. 456 of the 710 lie inside policy 6's strip, so about a third of
+the game's pools fall where the simulator's never do. Not yet refitted: the starting acid (policy 23) shares
+the rule and would follow it. **Would settle it:** a fit of the lateral and depth spread to these counts.
 
 ## 6. Larva spawns outside the shield phase
 
@@ -178,6 +184,15 @@ on the Doom, and the November 2026 change for a style the larva prays against, w
 His shots keep one 2-tick clock through a burrow, but its phase does not follow the form change or his last
 beam (6 or 7 ticks to the first shot, 20 burrows). **Choice (policy 22):** an even draw as he burrows.
 **Would settle it:** the server's rule, or a capture tying the phase to another clock.
+
+## 26. The acid a run opens with
+
+The game's floor at delve 8's first tick is what the player's own delves 6 and 7 left; a run that starts on
+delve 8 has no such history. **Choice (policy 23):** it is drawn, by the fight's spray rule, to the
+normal-mode recordings' pool counts (four runs as delve 8 opened; ten delves for the per-delve ranges). Open:
+whether his sides in successive delves are independent, how the count spreads for players slower than the
+recorded ones, and the spread itself (5). **Would settle it:** more normal-mode recordings of delves 6 to 8
+with their acid tiles.
 
 ## The most valuable missing observation
 

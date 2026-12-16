@@ -2,8 +2,9 @@
 
 Solo, normal-mode Doom of Mokhaiotl, **delve 8 only**. This file holds the sourced facts. What the
 sources do not settle is in [`doom-open-questions.md`](./doom-open-questions.md). What the simulator
-decided past the evidence is in [`doom-policy.md`](./doom-policy.md), including its one trainer policy:
-a clean start on delve 8's first tick. Delves 1 to 7, delve 9 and the 8+ loop are out of scope.
+decided past the evidence is in [`doom-policy.md`](./doom-policy.md), including its trainer policy, a
+practice start on delve 8's first tick, and the acid that start opens with (policy 23). Delves 1 to 7,
+delve 9 and the 8+ loop are out of scope.
 
 Every fact carries one of these evidence classes:
 
@@ -86,7 +87,9 @@ Coordinates are simulation tiles: region-local tiles of map square 55_100, where
 | The player lands on local (31, 30) facing north | RSP-3343 (`face_angle` 1024 on each landing) | `DoomEncounter.test.ts` "opens on tick 1 as a practice start" |
 | He is added 3 ticks after the entry prompt closes. W-S: he does not appear until the prompt is advanced or the player moves, prays, equips or moves an item. Players in BL had often walked before he appeared, and stood 1 to 8 tiles from him on T0 + 6 | RSP-3343; W-S; BL | same |
 | His first attack starts on T0 + 6 | BL (26 of 27; the other had the player beside him, open question 2); RSP-3343 | same |
-| A real run reaches delve 8 with what delve 7 left: acid on the floor, Demonic Charge stacks and supplies spent. Special attack energy does not regenerate between delves | W-S, W-A; BL (acid recorded on delve 8's first tick); J-2025-08-06 | (policy 1: a clean practice start) |
+| A real run reaches delve 8 with Demonic Charge stacks and supplies spent. Special attack energy does not regenerate between delves | W-S; J-2025-08-06 | (policy 1: a practice start) |
+| "Acid bloods are carried over between delve levels, with the exception of delve level 6, where reaching it will wipe the entire area clear for one time only": delve 8 opens on the acid delves 6 and 7 left | W-A; RSP (no pool as delve 6 opened, 15 of 15; 21 to 89 as delve 8 did, 13 runs: 66, 71 and 89 in Leagues, 21 to 38 in Grid Master); BL, normal mode (none as delve 6 opened in 3 of 4 and one pool in the other; 19, 34, 40 and 53 as delve 8 did) | `DoomEncounter.test.ts` "opens by default on the acid delves 6 and 7 left…" (policy 23) |
+| Each earlier delve's acid lies on that delve's one side of him, where delve 8 finds him and where he surfaced from its burrow. In normal mode delve 6 left 9, 18, 21 and 26 pools and delve 7 added 10 and 27; 0 to 15 of a delve's 8 to 28 new pools were laid after he surfaced elsewhere. A whole delve 8 added 16 and 17 | BL (10 delves); RSP-1168 (delves 6 and 7 kept one side each, at home and after surfacing) | "lays the starting acid from the run seed alone…" (policy 23) |
 | On a kill: despawn 12422 on the kill tick K, the hole loc at K + 5, the NPC deleted at K + 7. The chat reads "Delve level: 8 duration: m:ss.hh" | RSP-1164, RSP-3343 | "clearing delve 8" |
 
 ## Delve 8's numbers (wiki, recording, packet)

@@ -35,7 +35,7 @@ import { colosseumDefaultModifiers } from './colosseum/modifiers/defaults';
 import { SOL_WAVE } from './colosseum/waves/waveTable';
 import { doomArrivalTile } from './doom/arena';
 import { DOOM_MAP_SQUARE } from './doom/constants';
-import { buildDoomControls } from './doom/controls';
+import { buildDoomControls, DOOM_DESCRIPTION } from './doom/controls';
 import { DoomEncounter } from './doom/DoomEncounter';
 import { START_TILE as DUKE_START } from './duke/arena';
 import { DUKE_MAP_SQUARE } from './duke/constants';
@@ -480,8 +480,7 @@ export const ENCOUNTER_CORE_MODULES: readonly EncounterCoreModule[] = [
     descriptor: {
       kind: DOOM_KIND,
       displayName: 'Doom of Mokhaiotl',
-      description:
-        'Delve 8 from its first tick, with a full loadout, a clean floor and no Demonic Charge. A real run reaches it with the supplies, acid and charge that delves 1 to 7 left.',
+      description: DOOM_DESCRIPTION,
       mapSquare: DOOM_MAP_SQUARE,
       playerStart: doomArrivalTile(),
       loadsMapLocs: true,

@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { doomArrivalTile, doomSpawnTile } from '../arena';
-import { DOOM_ATTACKS_KEY } from '../controls';
+import { doomArrivalTile, doomFloorTiles, doomSpawnTile, tileKey } from '../arena';
+import { DOOM_STARTING_ACID } from '../constants';
+import { buildDoomControls, DOOM_ATTACKS_KEY, DOOM_STARTING_ACID_KEY } from '../controls';
+import { doomStartingPools } from '../startingAcid';
 import { attack, equip, DOOM_FIXTURE_ITEMS as ITEM, pray, startDoomRun, walk } from '../trace';
-import { findRun, killDoom, QUIET, restoreArenaAfterEach, toT0 } from './doomTestKit';
+import { CLEAN, findRun, killDoom, QUIET, restoreArenaAfterEach, SAFE, toT0 } from './doomTestKit';
 import { DOOM_OBSERVED as SEEN } from './fixtures/doomObservations';
 
 restoreArenaAfterEach();
 
 describe('delve 8 from its first tick', () => {
-  it('opens on tick 1 as a practice start: the arrival tile, a clean floor and no Demonic Charge', () => {
-    const run = startDoomRun({ seed: 11 });
+  it('opens on tick 1 as a practice start: the arrival tile, no rocks and no Demonic Charge', () => {
+    const run = startDoomRun({ seed: 11, mechanics: CLEAN });
     expect(run.state()).toMatchObject({ stage: 'arrival', phase: 'normal', demonicCharge: 0, charge: null });
     expect(run.player.position).toEqual(doomArrivalTile());
     expect(run.visuals()).toMatchObject({ acid: [], rocks: [], hole: null, debris: [] });
@@ -26,6 +28,92 @@ describe('delve 8 from its first tick', () => {
     // His first attack starts six ticks after he appears.
     const rows = run.stepUntil((row) => row.attacks.length > 0, 12);
     expect(rows[rows.length - 1]?.tick).toBe(SEEN.firstAttackAfterT0);
+  });
+
+  it('opens by default on the acid delves 6 and 7 left, before the first tick', () => {
+    expect(buildDoomControls().defaultMechanicsConfig[DOOM_STARTING_ACID_KEY]).toBe('delve8');
+    const run = startDoomRun({ seed: 11 });
+    const pools = doomStartingPools('delve8', 11);
+    const tiles = (list: readonly (readonly number[])[]) => list.map(([x, y]) => tileKey(x!, y!)).sort();
+    expect(tiles(run.visuals().acid)).toEqual(tiles(pools.map((pool) => pool.tile)));
+    expect(run.visuals().rocks).toEqual([]);
+    // Each pool is drawn turned as the run's seed has it, as one laid in the fight is.
+    const turned = new Map(pools.map((pool) => [tileKey(pool.tile[0], pool.tile[1]), pool.rotation]));
+    run.visuals().acid.forEach(([x, y], index) => {
+      expect(run.visuals().acidRotations?.[index]).toBe(turned.get(tileKey(x, y)));
+    });
+  });
+
+  it('lays the starting acid from the run seed alone: 18 to 54 pools for delve 8, more for a deep delve, none when off', () => {
+    const floor = new Set(doomFloorTiles());
+    const [fewest, most] = DOOM_STARTING_ACID.earlier;
+    for (let seed = 1; seed <= 200; seed++) {
+      const delve8 = doomStartingPools('delve8', seed);
+      const deep = doomStartingPools('deep', seed);
+      expect(doomStartingPools('none', seed)).toEqual([]);
+      expect(doomStartingPools('delve8', seed)).toEqual(delve8);
+      for (const list of [delve8, deep]) {
+        const keys = list.map(({ tile }) => tileKey(tile[0], tile[1]));
+        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys.every((key) => floor.has(key))).toBe(true);
+        expect(list.every(({ rotation }) => rotation >= 0 && rotation <= 3)).toBe(true);
+      }
+      expect(delve8.length).toBeLessThanOrEqual(2 * most);
+      // A deep delve has delve 8's floor under it: the same two delves, then delve 8's rules four times over.
+      expect(deep.slice(0, delve8.length)).toEqual(delve8);
+      expect(deep.length).toBeGreaterThan(delve8.length);
+    }
+    // BL: delve 8 opened on 19, 34, 40 and 53 pools in the normal-mode recordings.
+    const counts = Array.from({ length: 200 }, (_, index) => doomStartingPools('delve8', index + 1).length);
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(2 * fewest - 4);
+    const mean = counts.reduce((sum, count) => sum + count, 0) / counts.length;
+    expect(mean).toBeGreaterThan(30);
+    expect(mean).toBeLessThan(42);
+  });
+
+  it("takes the starting acid as the run's setup: an edit before the first tick lays it again, a later one does nothing", () => {
+    const run = startDoomRun({ seed: 14, mechanics: CLEAN });
+    expect(run.visuals().acid).toEqual([]);
+    run.engine.setMechanicsConfig({ [DOOM_STARTING_ACID_KEY]: 'deep' });
+    expect(run.visuals().acid).toHaveLength(doomStartingPools('deep', 14).length);
+    run.engine.setMechanicsConfig({ [DOOM_STARTING_ACID_KEY]: 'delve8' });
+    const opening = run.visuals().acid;
+    expect(opening).toHaveLength(doomStartingPools('delve8', 14).length);
+    run.step();
+    run.engine.setMechanicsConfig({ [DOOM_STARTING_ACID_KEY]: 'none' });
+    run.step();
+    expect(run.visuals().acid).toEqual(opening);
+  });
+
+  it('keeps his rolls the same whatever acid the run opens with, and its pools burn as his sprays do', () => {
+    const log = (mechanics: Record<string, unknown>) => {
+      const run = startDoomRun({ seed: 21, mechanics: { ...SAFE, ...mechanics } });
+      const rows = Array.from({ length: 80 }, () => run.step());
+      return rows.flatMap((row) => row.attacks.map((entry) => `${row.engineTick}:${entry.name}:${entry.style}`));
+    };
+    const clean = log({});
+    expect(clean.length).toBeGreaterThan(5);
+    expect(log({ [DOOM_STARTING_ACID_KEY]: 'delve8' })).toEqual(clean);
+    expect(log({ [DOOM_STARTING_ACID_KEY]: 'deep' })).toEqual(clean);
+
+    // Stepping onto a starting pool once the fight is on burns, as a pool he sprayed does.
+    let burned = false;
+    for (let seed = 1; seed <= 40 && !burned; seed++) {
+      const [from] = doomArrivalTile();
+      const pool = doomStartingPools('delve8', seed).find(
+        ({ tile }) => Math.abs(tile[0] - from) <= 6 && tile[1] <= 33 && tile[1] >= 27,
+      );
+      if (!pool) continue;
+      const run = startDoomRun({
+        seed,
+        mechanics: { ...SAFE, [DOOM_STARTING_ACID_KEY]: 'delve8', [DOOM_ATTACKS_KEY]: false },
+      });
+      toT0(run);
+      run.step([walk(pool.tile[0], pool.tile[1])]);
+      const rows = run.stepUntil((row) => row.playerTile[0] === pool.tile[0] && row.playerTile[1] === pool.tile[1], 12);
+      burned = [...rows, run.step()].some((row) => row.damage.some((entry) => entry.source === 'DoomAcidBlood'));
+    }
+    expect(burned).toBe(true);
   });
 
   it('attacks every four ticks with projectiles that fly five', () => {

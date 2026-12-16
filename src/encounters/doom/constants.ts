@@ -287,6 +287,27 @@ export const DOOM_ACID_LAND_TICKS = 1;
 export const DOOM_ACID_PROJECTILE = { baseCycles: 15, cyclesPerTile: 3, startHeight: 100, endHeight: 0 } as const;
 
 /**
+ * The acid a run opens with (simulator policy 23). W-A: acid carries over between delves and the floor is
+ * cleared once, on reaching delve 6, so delve 8 opens on what delves 6 and 7 left.
+ *
+ * `earlier`: the new pools one of delves 6 and 7 leaves. BL (normal mode): delve 6 left 9, 18, 21 and 26, delve
+ * 7 added 10 and 27, and delve 8 opened on 19, 34, 40 and 53. RSP (Leagues and Grid Master, faster kills): 21 to
+ * 89 as delve 8 opened, 13 runs, and none as delve 6 did, 15 of 15.
+ * `deep`: the new pools one pass of delve 8's rules leaves. BL: 16 and 17 over a whole delve 8.
+ * `awayShare`: the most of a delve's pools laid after he surfaced from his burrow somewhere else. BL: 0 to 15 of
+ * a delve's 8 to 28 new pools, 10 delves.
+ * `deepDelve`: the delve the "deep" start opens on: delves 6 and 7, then delve 8's rules four times.
+ */
+export const DOOM_STARTING_ACID = {
+  earlier: [9, 27],
+  deep: [12, 20],
+  awayShare: 0.5,
+  deepDelve: 12,
+  /** Draws for one pool before it is given up: the spray's reach may already be full, or off the floor. */
+  triesPerPool: 40,
+} as const;
+
+/**
  * The Car Slam's hit: 25 to 39 in 22 hits on players with no damage reduction (RSP-1164, RSP-1168, delves 6
  * to 8; RSP-3285 and RSP-3340 cut every hit by 15%, as their trample hits of 34 against 40 show).
  * Open question 16 for the bounds.
