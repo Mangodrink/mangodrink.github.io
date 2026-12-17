@@ -16,8 +16,9 @@ reports name the moment in the fight, say what the game does instead, and link a
 
 ## What's in it
 
-The whole simulator, with the Doom of Mokhaiotl added as a delve 8 practice start (clean floor, the Wiki's Max
-Ranged or Budget setup, Restart fight for a new attempt). Its facts, open questions and policies are in
+The whole simulator, with the Doom of Mokhaiotl added as a delve 8 practice start (the acid a run brings to
+delve 8 by default, or a clean floor; the Wiki's Max Ranged or Budget setup; Restart fight for a new attempt).
+Its facts, open questions and policies are in
 [`docs/encounters/doom-facts-spec.md`](./docs/encounters/doom-facts-spec.md),
 [`doom-open-questions.md`](./docs/encounters/doom-open-questions.md) and
 [`doom-policy.md`](./docs/encounters/doom-policy.md). Known gaps are listed under open question 19.

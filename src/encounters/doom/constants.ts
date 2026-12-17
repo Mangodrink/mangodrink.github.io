@@ -289,7 +289,7 @@ export const DOOM_GIANT_LARVA_HP = 4;
 export const DOOM_LARVA_TICKS_PER_TILE = 2;
 /**
  * A larva that has neither reached him nor died is gone 30 ticks after it drops, with no blast and no heal: it
- * is simply removed. RSP: of 358 larvae none lasted longer, and 31 were removed exactly 30 ticks after they were
+ * is simply removed (W-S: "Larvae will despawn after ~20 or so seconds have passed after spawning"). RSP: of 358 larvae none lasted longer, and 31 were removed exactly 30 ticks after they were
  * added, with no death clip, 28 of them 2 or more tiles from his centre. BL: 23 of the 27 that went with their
  * health whole and away from his centre went on that tick (the others at 24, 24, 28 and 29), and none of the
  * rest outlived it. It is why the larvae of a shield phase do not follow him through a burrow for long.

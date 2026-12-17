@@ -155,10 +155,9 @@ beside him. **Choice (policy 3):** the lick comes first, so a player beside him 
 
 ## 19. What is not modelled
 
-Volatile earth taking the player's max hit for heal effects (W-V); larvae despawning after ~20 seconds when he
-has moved (W-S; no larva in the packets outlived 30 ticks); thralls spreading more acid (W-S); holy water as a
-thrown item; the Eye of Ayak's charges; what delves 1 to 7 leave behind (policy 1); the music (no music in the
-simulator); the entry prompt (policy 2).
+Volatile earth taking the player's max hit for heal effects (W-V); thralls spreading more acid (W-S); holy
+water as a thrown item; the Eye of Ayak's charges; what delves 1 to 7 leave behind (policy 1); the music (no
+music in the simulator); the entry prompt (policy 2).
 
 ## 20. When the volatile earth goes without a shield
 
@@ -284,6 +283,6 @@ ticks for every larva. **Would settle it:** a capture of a burrow with larvae on
 
 An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile
 markers and hitsplats visible. It settles the debris field (3), what he does with the player beside him (2,
-18), the acid cadence (5) and the earthen shield's last tick (11) at once. The tick window is about 6 ticks
-before a shatter to 5 ticks after the last wave; a volley window (the earth's 21 ticks) holds a guaranteed
-Rock Throw.
+18), his clips for a five-wave volley (30) and the earthen shield's last tick (11) at once. The tick window is
+about 6 ticks before a shatter to 5 ticks after the last wave; a volley window (the earth's 21 ticks) holds a
+guaranteed Rock Throw.
