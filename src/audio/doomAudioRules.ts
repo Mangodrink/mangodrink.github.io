@@ -1,5 +1,11 @@
 import { isEncounterVisualEvent } from '../core/events/encounterVisual';
-import { DOOM_ORB_EVENT, DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../encounters/doom/constants';
+import {
+  DOOM_ORB_EVENT,
+  DOOM_ORB_IMPACT_EVENT,
+  DOOM_SOUNDS,
+  DOOM_SPOTANIMS,
+  DOOM_STRUCK_EVENT,
+} from '../encounters/doom/constants';
 import type { Coordinate } from '../types/simulation';
 import { coordinateFrom, play, type SoundRule, silent, type TimedSound } from './EventAudioPlayer';
 
@@ -91,5 +97,15 @@ export const doomAudioRules: Record<string, SoundRule> = {
       return play(own(DOOM_SOUNDS.orb[style], delayCycles));
     },
     preloadIds: Object.values(DOOM_SOUNDS.orb),
+  },
+  // An orb landing on the player: its style's impact to the player alone, on the tick it lands.
+  [DOOM_ORB_IMPACT_EVENT]: {
+    resolve: (event) => {
+      if (event.type !== DOOM_ORB_IMPACT_EVENT) return silent;
+      const style = 'style' in event ? event.style : undefined;
+      if (style !== 'range' && style !== 'magic' && style !== 'melee') return silent;
+      return play(own(DOOM_SOUNDS.orbImpact[style]));
+    },
+    preloadIds: Object.values(DOOM_SOUNDS.orbImpact),
   },
 };

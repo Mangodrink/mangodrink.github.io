@@ -282,3 +282,11 @@ The shield goes by the order the nodes are attacked in (facts spec). Two cases h
 A shot already flying at the second node lands after the shield has risen and destroys it, so that node plays
 its own end a tick or two before the rest go, where the game's goes with the rest. No shield rises once he is
 dead; one Leagues capture has one rise three ticks after his death. [Open question 21.]
+
+### 33. An orb's impact sound when it deals nothing
+
+An orb of his own attack or of his burrowed form sounds as it lands when it hurts (facts spec). An orb that no
+prayer blocks and that deals nothing is silent here: the sound goes by the damage. The packets cannot tell that
+from a rule that goes by the prayer. Of 13 such landings read from them, 1 had the sound, and the prayer's
+state on the landing tick is the least sure thing read. The block and hurt sounds a hit on the player always
+has are the engine's own, the same for every encounter.

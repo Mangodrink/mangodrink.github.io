@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EncounterGraphicCue, EncounterVisualEvent, NpcProjectileCue } from '../../core/events/encounterVisual';
 import type { GameEvent } from '../../core/events/types';
-import { DOOM_ORB_EVENT, DOOM_SOUNDS, DOOM_SPOTANIMS, DOOM_STRUCK_EVENT } from '../../encounters/doom/constants';
+import {
+  DOOM_ORB_EVENT,
+  DOOM_ORB_IMPACT_EVENT,
+  DOOM_SOUNDS,
+  DOOM_SPOTANIMS,
+  DOOM_STRUCK_EVENT,
+} from '../../encounters/doom/constants';
 import type { Coordinate } from '../../types/simulation';
 import { AudioEngine } from '../AudioEngine';
 import { coreAudioRules } from '../coreAudioRules';
@@ -132,6 +138,24 @@ describe('doomAudioRules (RSP)', () => {
     // Anything else under the event's name is ignored.
     playSpy.mockClear();
     player.onEvents([orb('typeless', 0)], [0, 0]);
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
+  it("sounds an orb's impact by its style to the player alone, on the tick it lands", () => {
+    const { player, playSpy } = createPlayer();
+    const impact = (style: string) =>
+      ({ type: DOOM_ORB_IMPACT_EVENT, eventId: ++eventId, tick: 12, style }) as GameEvent;
+    // RSP: the Leviathan's orb impacts, with no delay. Heard wherever the player stands.
+    player.onEvents([impact('range'), impact('magic'), impact('melee')], [0, 0]);
+    expect(played(playSpy)).toEqual([
+      expect.objectContaining({ id: 7026, channel: 'sfx', volume: 1 }),
+      expect.objectContaining({ id: 7023, channel: 'sfx', volume: 1 }),
+      expect.objectContaining({ id: 7025, channel: 'sfx', volume: 1 }),
+    ]);
+    for (const sound of played(playSpy)) expect(sound).not.toHaveProperty('delayMs');
+    expect(DOOM_SOUNDS.orbImpact).toEqual({ range: 7026, magic: 7023, melee: 7025 });
+    playSpy.mockClear();
+    player.onEvents([impact('typeless')], [0, 0]);
     expect(playSpy).not.toHaveBeenCalled();
   });
 

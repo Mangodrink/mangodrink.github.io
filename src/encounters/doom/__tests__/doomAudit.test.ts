@@ -30,6 +30,7 @@ import {
   DOOM_CAR_SLAM_MIN_HIT,
   DOOM_DEBRIS_SPOTANIMS,
   DOOM_ORB_EVENT,
+  DOOM_ORB_IMPACT_EVENT,
   DOOM_RIPPLE_REACH_SQUARED,
   DOOM_RIPPLE_SPOTANIMS,
   DOOM_SEQS,
@@ -1081,6 +1082,133 @@ describe('the sound of his orbs (RSP)', () => {
       shots += dash.length;
     }
     expect(shots).toBeGreaterThan(0);
+  });
+});
+
+describe("the sound of his orbs' impacts (RSP)", () => {
+  type Orb = { name: string; style: string | null; impactTick: number };
+  /** The impact cues sent this tick, by style. */
+  const impactsOf = (run: DoomRun): string[] =>
+    (run.engine.getLastTickEvents() as unknown as Record<string, unknown>[])
+      .filter((event) => event.type === DOOM_ORB_IMPACT_EVENT)
+      .map((event) => String(event.style));
+  const prayerFor = (style: string | null) =>
+    pray(style === 'range' ? 'missiles' : style === 'magic' ? 'magic' : 'melee');
+  /**
+   * Steps a run while `going`, praying against the one orb due to land next when `block` says so, and hands each
+   * tick on which exactly one orb landed to `landed`: the orb, what it dealt, and the impacts sent.
+   */
+  function watch(
+    run: DoomRun,
+    going: () => boolean,
+    block: (orb: Orb) => boolean,
+    landed: (orb: Orb, damage: number, impacts: string[], blocked: boolean) => void,
+  ): void {
+    const flying: Orb[] = [];
+    for (let tick = 0; tick < 160 && going(); tick++) {
+      const next = flying.filter((orb) => orb.impactTick === run.world.tick + 1);
+      const blocking = next.length === 1 && block(next[0]!);
+      const row = run.step([blocking ? prayerFor(next[0]!.style) : pray('off')]);
+      for (const entry of row.attacks)
+        if (entry.name === 'standard' || entry.name === 'rock-projectile' || entry.name === 'dash') flying.push(entry);
+      if (next.length !== 1) continue;
+      const hits = row.damage.filter((entry) => entry.source === 'DoomOfMokhaiotl');
+      if (hits.length !== 1) continue;
+      landed(next[0]!, hits[0]!.damage, impactsOf(run), blocking);
+    }
+  }
+
+  it('sounds an orb of his own attack as it lands when it hurts, and not when a prayer blocks it', () => {
+    // RSP: 10 of 10 that left a damage splat had their style's impact on the landing tick; none of 152 blocked.
+    const seen = { hurt: 0, blocked: 0, styles: new Set<string>() };
+    for (const seed of [3, 6, 9]) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      let count = 0;
+      watch(
+        run,
+        () => run.state().phase === 'normal',
+        // Every other orb of his own is prayed against.
+        (orb) => orb.name === 'standard' && count++ % 2 === 0,
+        (orb, damage, impacts, blocked) => {
+          if (orb.name !== 'standard') return;
+          expect(impacts, `seed ${seed} tick ${orb.impactTick}`).toEqual(damage > 0 ? [orb.style] : []);
+          if (blocked) expect(damage).toBe(0);
+          if (damage > 0) {
+            seen.hurt++;
+            seen.styles.add(String(orb.style));
+          } else if (blocked) seen.blocked++;
+        },
+      );
+    }
+    expect(seen.hurt).toBeGreaterThan(3);
+    expect(seen.blocked).toBeGreaterThan(3);
+    expect(seen.styles.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('sounds every orb from a landed rock as it lands, blocked or not', () => {
+    // RSP: 242 of 242 landings with a splat, 164 of them blocks.
+    const seen = { hurt: 0, blocked: 0 };
+    for (const seed of [3, 6, 9, 12]) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      let count = 0;
+      watch(
+        run,
+        () => run.state().phase === 'normal',
+        (orb) => orb.name === 'rock-projectile' && count++ % 2 === 0,
+        (orb, damage, impacts, blocked) => {
+          if (orb.name !== 'rock-projectile') return;
+          expect(impacts, `seed ${seed} tick ${orb.impactTick}`).toEqual([orb.style]);
+          if (blocked && damage === 0) seen.blocked++;
+          else if (damage > 0) seen.hurt++;
+        },
+      );
+    }
+    expect(seen.hurt).toBeGreaterThan(3);
+    expect(seen.blocked).toBeGreaterThan(3);
+  });
+
+  it('sounds a shot of his burrowed form as his own attack: only when it hurts', () => {
+    // RSP: 13 of 13 that left a damage splat; none of 56 blocked.
+    const seen = { hurt: 0, blocked: 0 };
+    for (const seed of [9, 12, 15, 18]) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toBurrow(run);
+      let count = 0;
+      watch(
+        run,
+        () => run.state().phase === 'burrow',
+        (orb) => orb.name === 'dash' && count++ % 2 === 0,
+        (orb, damage, impacts, blocked) => {
+          if (orb.name !== 'dash') return;
+          expect(impacts, `seed ${seed} tick ${orb.impactTick}`).toEqual(damage > 0 ? [orb.style] : []);
+          if (damage > 0) seen.hurt++;
+          else if (blocked) seen.blocked++;
+        },
+      );
+    }
+    expect(seen.hurt).toBeGreaterThan(1);
+    expect(seen.blocked).toBeGreaterThan(1);
+  });
+
+  it('sends none for a hit of his that is no orb: his tongue', () => {
+    const run = startDoomRun({ seed: 3, mechanics: QUIET });
+    toT0(run);
+    // Beside him he licks, with no projectile.
+    const boss = run.boss()!;
+    run.step([walk(boss.position[0] + 2, boss.position[1] - 1)]);
+    let licks = 0;
+    for (let tick = 0; tick < 60 && run.state().phase === 'normal'; tick++) {
+      const row = run.step();
+      const flying = row.attacks.some((entry) => entry.name === 'standard' || entry.name === 'rock-projectile');
+      if (flying) break;
+      if (row.damage.some((entry) => entry.source === 'DoomOfMokhaiotl' && entry.damage > 0)) {
+        licks++;
+        expect(impactsOf(run)).toEqual([]);
+      }
+    }
+    expect(licks).toBeGreaterThan(0);
   });
 });
 

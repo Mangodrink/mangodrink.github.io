@@ -17,6 +17,7 @@ import type {
   EncounterPlayerAttackInfo,
   EncounterPlayerAttackResolvedContext,
   EncounterPlayerAttackStartedInfo,
+  EncounterPlayerDamageInfo,
   EncounterTickResult,
   EnvironmentalDamage,
   NpcAttackRequest,
@@ -115,6 +116,7 @@ import {
   DOOM_MELEE_CHARGE_TICKS,
   DOOM_MESSAGES,
   DOOM_ORB_EVENT,
+  DOOM_ORB_IMPACT_EVENT,
   DOOM_PURPLE,
   DOOM_QUIET_BEFORE_WAVES_TICKS,
   DOOM_RED,
@@ -539,6 +541,15 @@ export class DoomEncounter implements Encounter {
   } | null = null;
   /** The last tick his being struck sounded: it sounds once a tick, however many splats land (RSP). */
   private struckTick = -1;
+  /**
+   * His orbs that landed on the player this tick: the logged attacks already matched to a hit, and the styles
+   * whose impact is to sound, sent after the player's turn (`processPostTick`).
+   */
+  private orbLandings: { tick: number; matched: Set<DoomAttackRecord>; sounding: DoomAttackStyle[] } = {
+    tick: -1,
+    matched: new Set(),
+    sounding: [],
+  };
   /** The player's tile as the tick began: where no acid is drawn to (`doomSprayTiles`). */
   private tickStartTile: Coordinate | null = null;
   private attackLog: DoomAttackRecord[] = [];
@@ -596,6 +607,7 @@ export class DoomEncounter implements Encounter {
     this.launches = new Map();
     this.landing = null;
     this.attackLog = [];
+    this.orbLandings = { tick: -1, matched: new Set(), sounding: [] };
     this.pendingSplashes = [];
     this.openFight();
     this.layStartingAcid();
@@ -773,7 +785,36 @@ export class DoomEncounter implements Encounter {
         };
         return { prayerPointsDelta: heal.prayer };
       },
+      onPlayerDamageTaken: (info) => {
+        this.noteOrbLanding(info);
+        return null;
+      },
     };
+  }
+
+  /**
+   * An orb's impact sounds to the player as it lands (RSP: 7026, 7023 and 7025 by style, on the landing tick,
+   * 266 sent with an orb of that style landing). An orb of his own attack or of his burrowed form sounds only
+   * when it hurts: 23 of 23 that left a damage splat, none of 203 that a prayer blocked. An orb from a landed
+   * rock sounds on every landing, blocked or not: 242 of 242. His tongue is no orb and has none. An orb no
+   * prayer blocks that deals nothing is silent (simulator policy 33).
+   */
+  private noteOrbLanding(info: EncounterPlayerDamageInfo): void {
+    if (info.sourceKind !== 'combat' || info.source !== this.getNpcDamageSourceLabel()) return;
+    const style = info.attackType;
+    if (style !== 'range' && style !== 'magic' && style !== 'melee') return;
+    if (this.orbLandings.tick !== info.tick) this.orbLandings = { tick: info.tick, matched: new Set(), sounding: [] };
+    const landings = this.orbLandings;
+    const orb = this.attackLog.find(
+      (attack) =>
+        attack.impactTick === info.tick &&
+        attack.style === style &&
+        (attack.name === 'standard' || attack.name === 'rock-projectile' || attack.name === 'dash') &&
+        !landings.matched.has(attack),
+    );
+    if (!orb) return;
+    landings.matched.add(orb);
+    if (orb.name === 'rock-projectile' || info.effectiveDamage > 0) landings.sounding.push(style);
   }
 
   /** What one player hit deals to the Doom. A pure read: the phase changes it causes are made as it resolves. */
@@ -1483,6 +1524,10 @@ export class DoomEncounter implements Encounter {
   processPostTick(ctx: EncounterContext, _mechanics: Partial<MechanicsConfig>): EnvironmentalDamage[] {
     if (this.outcome.phase === 'resolving' && ctx.tick >= this.outcome.completionTick) {
       this.outcome = { ...this.outcome, phase: 'victory' };
+    }
+    if (this.orbLandings.tick === ctx.tick) {
+      for (const style of this.orbLandings.sounding) ctx.tickEvents.emit({ type: DOOM_ORB_IMPACT_EVENT, style });
+      this.orbLandings.sounding = [];
     }
     // His charge bar (head bar 81): empty as the charge starts, full on the tick it fires, gone when it ends
     // (RSP: 390, 510 and 600 cycles for the melee, shield and burrowed charges, restarted with each restart).

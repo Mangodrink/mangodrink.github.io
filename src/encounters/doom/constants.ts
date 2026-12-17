@@ -630,7 +630,11 @@ export const DOOM_ROCK_LAUNCH_PROJECTILE = {
  *   looping;
  * - and, to the player alone, each orb of his as it leaves him, by its style, timed to the orb's own start:
  *   55 cycles on for a standard attack's (215 of 215) and at once for a burrowed shot's (77 of 77). The orbs
- *   that leave a landed rock have none (0 of 260).
+ *   that leave a landed rock have none (0 of 260);
+ * - and, to the player alone, an orb's impact on the tick it lands, by its style: the Leviathan's orb impacts
+ *   (7026 ranged, 7023 magic, 7025 melee). An orb of his own attack or of his burrowed form has it only when it
+ *   hurts (23 of 23 that did; none of 203 that a prayer blocked); an orb from a landed rock has it on every
+ *   landing, blocked or not (242 of 242).
  */
 export const DOOM_SOUNDS = {
   struck: { id: 10345, range: 9 },
@@ -648,11 +652,14 @@ export const DOOM_SOUNDS = {
   /** Falling rocks to each sending of the rumble. */
   burrowRocksPerRumble: 4,
   orb: { range: 10341, magic: 10375, melee: 10367 },
+  orbImpact: { range: 7026, magic: 7023, melee: 7025 },
 } as const;
 /** A semantic event for his being struck, with where the sound comes from: his centre. */
 export const DOOM_STRUCK_EVENT = 'doom_struck';
 /** A semantic event for an orb of his own leaving him: its style and the cycles until it starts to fly. */
 export const DOOM_ORB_EVENT = 'doom_orb';
+/** A semantic event for an orb landing on the player with its impact sound: its style. */
+export const DOOM_ORB_IMPACT_EVENT = 'doom_orb_impact';
 
 /** Chat lines (RSP-3340, RSP-3343, with their colours). */
 export const DOOM_MESSAGES = {
