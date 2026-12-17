@@ -165,7 +165,10 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 1 to 7 play back only.
   // 9: a larva is gone 30 ticks after it drops; shield-phase larvae drop on the side that has room, never
   // nearer him than 6 tiles; and no bind holds a larva. 1 to 8 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 9 },
+  // 10: a broken shield lets no attack start on him until his burrowed form, and until that form his health is
+  // the shield's (a heal in the shield heals it, and nothing takes its last point); the earthen shield rises on
+  // the second node attacked, the tick after the first is destroyed. 1 to 9 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 10 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

@@ -355,7 +355,9 @@ describe('the Car Slam', () => {
       const slamDamage = (rows: readonly DoomTraceRow[]) =>
         rows.flatMap((row) => row.damage).filter((entry) => entry.source === 'DoomCarSlam');
       expect(slamDamage(covered.rows)).toEqual([]);
-      expect(slamDamage(exposed.rows)[0]?.damage).toBeGreaterThanOrEqual(30);
+      // RSP-1164, RSP-1168: 25 to 39 on a player with no damage reduction.
+      expect(slamDamage(exposed.rows)[0]?.damage).toBeGreaterThanOrEqual(25);
+      expect(slamDamage(exposed.rows)[0]?.damage).toBeLessThanOrEqual(39);
     }
     expect(tested).toBe(true);
   });

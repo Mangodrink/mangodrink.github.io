@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { layBurnStack } from '../../../core/combat/burnStacks';
 import { CombatSystem } from '../../../core/combat/CombatSystem';
 import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
 import { doomLarvaState } from '../../../npcs/doom/actors';
@@ -412,15 +413,60 @@ describe('the demonic shield', () => {
     const fired = shield.engineTick + 17;
     expect(beam.engineTick).toBe(fired + 1);
     expect(beam.damage.find((entry) => entry.source === 'DoomBeam')?.damage).toBe(SEEN.beamDamage);
-    // The shield is over, his own health back; he keeps his shielded form while he burrows.
-    expect(beam).toMatchObject({ phase: 'burrow', bossForm: 14708, bossHp: OWN_HP });
+    // The shield is over. Until his burrowed form he keeps his shielded form and the shield's health on his bar
+    // (RSP: the overlay changes to his own on the tick of his burrowed form, 38 of 38).
+    expect(beam).toMatchObject({ phase: 'burrow', bossForm: 14708, bossHp: DOOM_SHIELD_HP });
+    expect(run.state().shieldHp).toBe(DOOM_SHIELD_HP);
+    expect(run.boss()!.hudShieldBar).toBe(true);
     const burrowing = run.stepUntil((row) => row.bossForm === 14709, 12);
+    for (const row of burrowing.slice(0, -1)) expect(row).toMatchObject({ bossForm: 14708, bossHp: DOOM_SHIELD_HP });
     expect(burrowing[burrowing.length - 1]!.engineTick).toBe(fired + SEEN.burrowAfterShieldBeam + SEEN.burrowedForm);
     expect(burrowing[burrowing.length - 1]).toMatchObject({ phase: 'burrow', bossHp: OWN_HP });
+    expect(run.state().shieldHp).toBeNull();
+    expect(run.boss()!.hudShieldBar).toBeUndefined();
   });
 
-  it('broken, he starts to burrow that tick and is burrowed five ticks on, with his own health', () => {
-    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+  describe('a shield his beam ends stands until his burrowed form (RSP)', () => {
+    /** Left alone until the beam lands: the row of the beam's hit, the shield unbroken and the burrow under way. */
+    function toBeam(run: DoomRun): DoomTraceRow {
+      toShield(run);
+      const rows = run.stepUntil((row) => row.damage.some((entry) => entry.source === 'DoomBeam'), 30);
+      return rows[rows.length - 1]!;
+    }
+
+    it('resists a weapon that is not demonbane, with its message, and his own health is untouched', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      toShield(run);
+      run.step([equip(ITEM.twistedBow)]);
+      const beam = run.stepUntil((row) => row.damage.some((entry) => entry.source === 'DoomBeam'), 30).at(-1)!;
+      const rows = [run.step([attack()]), ...run.stepUntil((row) => row.bossForm === 14709, 12)];
+      const shot = rows.find((row) => row.playerShot?.target === BOSS)!;
+      // An attack starts on him as it would on the shield.
+      expect(shot.engineTick).toBe(beam.engineTick + 1);
+      const resisted = rows.find((row) => row.messages.includes(DOOM_MESSAGES.shieldResists))!;
+      expect(resisted.bossForm).toBe(14708);
+      expect(resisted.bossHitsplats).toEqual([0]);
+      for (const row of rows.slice(0, -1)) expect(row.bossHp).toBe(DOOM_SHIELD_HP);
+      expect(rows[rows.length - 1]).toMatchObject({ bossForm: 14709, bossHp: OWN_HP });
+    });
+
+    it('still loses health to demonbane, which restarts nothing, and his own health is untouched', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      const beam = toBeam(run);
+      const rows = [run.step([attack()]), ...run.stepUntil((row) => row.bossForm === 14709, 12)];
+      const hit = rows.find((row) => row.bossHitsplats.some((amount) => amount > 0))!;
+      expect(hit.engineTick).toBeGreaterThan(beam.engineTick);
+      expect(hit).toMatchObject({ bossForm: 14708, phase: 'burrow', charge: null });
+      expect(hit.bossHp).toBe(DOOM_SHIELD_HP - hit.bossHitsplats.reduce((sum, amount) => sum + amount, 0));
+      // He is burrowed when he would have been, with the health he had when the shield came up.
+      const formed = rows[rows.length - 1]!;
+      expect(formed.engineTick).toBe(beam.engineTick - 1 + SEEN.burrowAfterShieldBeam + SEEN.burrowedForm);
+      expect(formed).toMatchObject({ bossForm: 14709, bossHp: OWN_HP });
+    });
+  });
+
+  /** Shoots the shield, cut to its last points, until it breaks: the rows shot through and the break's row. */
+  function breakShield(run: DoomRun): { shooting: DoomTraceRow[]; broken: DoomTraceRow } {
     toShield(run);
     setDoomHp(run, 2);
     const shooting = run.stepUntil(
@@ -431,18 +477,133 @@ describe('the demonic shield', () => {
     // The hit that leaves the shield its last point breaks it.
     const broken = shooting.find((row) => row.phase === 'shield' && row.bossHp === 1)!;
     expect(broken).toBeDefined();
-    // Stop shooting, so his own health is what the shield left.
-    const [px, py] = run.player.position;
-    const rows = run.stepUntil(
-      (row) => row.bossForm === 14709,
-      10,
-      (last) => (last === null ? [walk(px, py)] : []),
-    );
+    return { shooting, broken };
+  }
+
+  it("broken, he starts to burrow that tick and is burrowed five ticks on: the bar is the shield's until then, then his own", () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const { shooting, broken } = breakShield(run);
+    // A hit that lands in the ticks after the break deals nothing, demonbane or not (policy 15).
+    const rule = Reflect.get(run.encounter, 'resolveBossHit') as (...args: unknown[]) => number;
+    const now = run.world.tick;
+    for (const demonbane of [true, false]) {
+      const launch = { style: 'range', demonbane, eye: false, holyWater: false };
+      expect(rule.call(run.encounter, run.boss(), 40, 'range', launch, run.player, now, now)).toBe(0);
+    }
+    const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
     expect(rows[rows.length - 1]!.engineTick).toBe(broken.engineTick + SEEN.burrowedForm);
-    // His own health, less any arrow already in flight that landed after the break.
-    const after = [...shooting, ...rows].filter((row) => row.engineTick > broken.engineTick);
-    const landed = after.flatMap((row) => row.bossHitsplats).reduce((sum, hit) => sum + hit, 0);
-    expect(rows[rows.length - 1]).toMatchObject({ phase: 'burrow', bossForm: 14709, bossHp: OWN_HP - landed });
+    // RSP: the overlay keeps the shield's NPC and health, in the shield's colours, until his burrowed form. The
+    // shield's last point is the simulator's zero (policy 31).
+    const between = [...shooting, ...rows].filter(
+      (row) => row.engineTick > broken.engineTick && row.engineTick < broken.engineTick + SEEN.burrowedForm,
+    );
+    expect(between).toHaveLength(SEEN.burrowedForm - 1);
+    for (const row of between) expect(row).toMatchObject({ phase: 'burrow', bossForm: 14708, bossHp: 1 });
+    // Nothing lands on him in those ticks, an arrow already in flight included: his own health is what it was.
+    expect(between.flatMap((row) => row.bossHitsplats).reduce((sum, hit) => sum + hit, 0)).toBe(0);
+    expect(rows[rows.length - 1]).toMatchObject({ phase: 'burrow', bossForm: 14709, bossHp: OWN_HP });
+  });
+
+  it('broken, no attack starts on him until his burrowed form: the attack under way is dropped and a click starts nothing', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const { shooting, broken } = breakShield(run);
+    // BL: no attack on him on the break's tick or the four after it, in 24 breaks.
+    expect(shooting.filter((row) => row.engineTick >= broken.engineTick).map((row) => row.playerShot)).toEqual(
+      shooting.filter((row) => row.engineTick >= broken.engineTick).map(() => null),
+    );
+    expect(run.player.attackTarget).toBeNull();
+    // Clicked on every tick, he is shot on the first tick of his burrowed form and not before.
+    const rows = run.stepUntil(
+      (row) => row.playerShot !== null,
+      12,
+      () => [attack()],
+    );
+    const shot = rows[rows.length - 1]!;
+    expect(shot.playerShot?.target).toBe(BOSS);
+    expect(shot.engineTick).toBe(broken.engineTick + SEEN.burrowedForm);
+    expect(shot.bossForm).toBe(14709);
+  });
+
+  it('broken and left alone, the player does not go on attacking him once he is burrowed: it takes a new click', () => {
+    const run = startDoomRun({ seed: 4, mechanics: QUIET });
+    const { broken } = breakShield(run);
+    const rows = run.stepUntil((row) => row.engineTick === broken.engineTick + SEEN.burrowedForm + 6, 20);
+    expect(rows.every((row) => row.playerShot === null)).toBe(true);
+  });
+
+  it('a larva that reaches his centre while the shield stands heals the shield, and his own health is untouched', () => {
+    // RSP: the shield's health rises by each heal, and his own is what it was when his burrowed form appears
+    // (38 of 38 shield phases, 13 of them with heals).
+    const leak = (seed: number) => {
+      const run = startDoomRun({ seed, mechanics: SAFE });
+      toShield(run);
+      const own = Reflect.get(run.encounter, 'realHp') as number;
+      // Demonbane arrows keep his beam from firing and the shield short of full.
+      run.step([attack()]);
+      for (let tick = 0; tick < 80 && run.state().phase === 'shield'; tick++) {
+        const before = run.boss()!.vitals.hp;
+        const row = run.step();
+        if (row.demonicCharge === 0) continue;
+        const splats = run.engine
+          .getLastTickEvents()
+          .filter(
+            (event): event is Extract<typeof event, { type: 'hitsplat_spawned' }> =>
+              event.type === 'hitsplat_spawned' && event.targetId === BOSS,
+          );
+        const sum = (heal: boolean) =>
+          splats
+            .filter((event) => (event.hitsplatType === 'heal') === heal)
+            .reduce((total, event) => total + event.amount, 0);
+        return { run, own, before, row, healed: sum(true), hurt: sum(false) };
+      }
+      return null;
+    };
+    const found = Array.from({ length: 40 }, (_, index) => index + 1)
+      .map(leak)
+      .find((entry) => entry !== null && entry.row.phase === 'shield' && entry.before <= DOOM_SHIELD_HP - 30);
+    expect(found).toBeDefined();
+    // The first leak heals 10, or three times that from a giant that dropped before the shield came up.
+    expect([10, 30]).toContain(found!.healed);
+    expect(found!.row.bossHp).toBe(found!.before + found!.healed - found!.hurt);
+    expect(Reflect.get(found!.run.encounter, 'realHp')).toBe(found!.own);
+  });
+
+  describe("the shield's last point (policy 31)", () => {
+    const burn = (run: DoomRun, firstPulseDelayTicks: number) => {
+      for (let stack = 0; stack < 5; stack++)
+        layBurnStack({
+          target: run.boss()!,
+          sourceId: run.player.id,
+          origin: 'special-attack',
+          severity: 'normal',
+          pulses: 4,
+          tick: run.world.tick,
+          firstPulseDelayTicks,
+        });
+    };
+
+    it('is not taken by a burn, which never passes through the hit rule: he is not killed through the shield', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      toShield(run);
+      setDoomHp(run, 3);
+      burn(run, 1);
+      const rows = Array.from({ length: 10 }, () => run.step());
+      // Five stacks pulse for 5: the shield had 3, and keeps 1.
+      expect(rows.flatMap((row) => row.bossHitsplats).filter((amount) => amount > 0)).toEqual([2]);
+      expect(rows.every((row) => row.bossHp !== null && row.bossHp >= 1)).toBe(true);
+      expect(run.boss()!.alive).toBe(true);
+      expect(run.state().phase).toBe('shield');
+    });
+
+    it('nor in the ticks between its breaking and his burrowed form', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      const { broken } = breakShield(run);
+      burn(run, 1);
+      const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
+      expect(rows.slice(0, -1).every((row) => row.bossHp === 1)).toBe(true);
+      expect(run.boss()!.alive).toBe(true);
+      expect(rows[rows.length - 1]!.engineTick).toBe(broken.engineTick + SEEN.burrowedForm);
+    });
   });
 
   it('while he burrows nothing of his hurts the player, acid included; it does again once he is burrowed', () => {
@@ -719,6 +880,119 @@ describe('volatile earth and the earthen shield', () => {
     const rows = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'shockwave'), 40, follow);
     expect(rows[rows.length - 2]!.earthenShield).not.toBeNull();
     expect(shockwave(rows)).toEqual([]);
+  });
+
+  describe('which node the shield rises on, and when (RSP; BL)', () => {
+    const earthNodes = (run: DoomRun) =>
+      run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earth-') && npc.alive);
+    const shieldState = (run: DoomRun) =>
+      Reflect.get(run.encounter, 'earthenShield') as { destination: Coordinate } | null;
+
+    it('with a second node attacked before the first is destroyed, it rises the tick after the first hit, on the second', () => {
+      // RSP-1164, RSP-3285: the shield the tick after the first node's hit, on the node the second attack was
+      // still flying at (2 of 2). BL: the tick after the first hit in the 3 volleys shot this way.
+      let tested = false;
+      for (let seed = 12; seed <= 60 && !tested; seed++) {
+        const { run } = toEarth(seed);
+        const here = run.player.position;
+        const inReach = earthNodes(run)
+          .filter((node) => apart(node.position, here) <= 9)
+          .sort((a, b) => apart(a.position, here) - apart(b.position, here));
+        const first = inReach[0];
+        const second = inReach[inReach.length - 1];
+        if (!first || !second || first === second) continue;
+        const secondTile = [...second.position] as Coordinate;
+        const firstTile = [...first.position] as Coordinate;
+        const one = run.step([attack({ id: first.id })]);
+        const two = run.step([attack({ id: second.id })]);
+        if (one.playerShot?.target !== first.id || two.playerShot?.target !== second.id) continue;
+        // The second arrow is still in the air a tick after the first lands.
+        if (two.playerShot.impactTick <= one.playerShot.impactTick + 1) continue;
+        tested = true;
+        const raised = run.stepUntil((row) => row.earthenShield !== null, 12);
+        const row = raised[raised.length - 1]!;
+        expect(row.engineTick).toBe(one.playerShot.impactTick + SEEN.earthenShieldAfterHit);
+        expect(row.earthenShield).toEqual([secondTile[0] - 1, secondTile[1] - 1]);
+        expect(shieldState(run)!.destination).toEqual(firstTile);
+        // The second node stands yet, its Attack option gone with the rest; the arrow flying at it lands.
+        expect(run.world.getNpc(second.id)).toMatchObject({ alive: true, untargetable: true });
+        run.stepUntil((later) => later.engineTick === two.playerShot!.impactTick, 6);
+        expect(run.world.getNpc(second.id)?.alive ?? false).toBe(false);
+        // One shield a volley: the second node's end raises nothing more.
+        expect(run.world.getNpcs().filter((npc) => npc.id.startsWith('doom-earthen-shield-'))).toHaveLength(1);
+      }
+      expect(tested).toBe(true);
+    });
+
+    it('goes by the order the nodes are attacked in, not the order their hits land in', () => {
+      // A far node attacked first and a near one a tick later: the near one is destroyed first. The shield is the
+      // second node attacked's all the same (BL: on the second node attacked, 18 of 18), and walks to the first.
+      const floor = new Set(doomFloorTiles());
+      let tested = false;
+      for (let seed = 12; seed <= 80 && !tested; seed++) {
+        const { run } = toEarth(seed);
+        const nodes = earthNodes(run);
+        const taken = new Set(nodes.map((node) => tileKey(node.position[0], node.position[1])));
+        const boss = run.boss()!.position;
+        const underHim = ([x, y]: Coordinate) =>
+          x >= boss[0] - 1 && x <= boss[0] + 5 && y >= boss[1] - 1 && y <= boss[1] + 5;
+        // A tile within two of one node and nine or ten from another: the bow's flight differs by two ticks.
+        let plan: { stand: Coordinate; near: (typeof nodes)[number]; far: (typeof nodes)[number] } | null = null;
+        for (const near of nodes) {
+          for (let dx = -2; dx <= 2 && !plan; dx++) {
+            for (let dy = -2; dy <= 2 && !plan; dy++) {
+              const stand: Coordinate = [near.position[0] + dx, near.position[1] + dy];
+              if (!floor.has(tileKey(stand[0], stand[1])) || taken.has(tileKey(stand[0], stand[1]))) continue;
+              if (underHim(stand) || apart(stand, run.player.position) > 5) continue;
+              const far = nodes.find((node) => [9, 10].includes(apart(node.position, stand)));
+              if (far) plan = { stand, near, far };
+            }
+          }
+          if (plan) break;
+        }
+        if (!plan) continue;
+        const { stand, near, far } = plan;
+        const nearTile = [...near.position] as Coordinate;
+        const farTile = [...far.position] as Coordinate;
+        run.step([walk(stand[0], stand[1])]);
+        for (let tick = 0; tick < 6; tick++) {
+          if (run.player.position[0] === stand[0] && run.player.position[1] === stand[1]) break;
+          run.step();
+        }
+        if (run.player.position[0] !== stand[0] || run.player.position[1] !== stand[1]) continue;
+        const one = run.step([attack({ id: far.id })]);
+        const two = run.step([attack({ id: near.id })]);
+        if (one.playerShot?.target !== far.id || two.playerShot?.target !== near.id) continue;
+        if (two.playerShot.impactTick >= one.playerShot.impactTick) continue;
+        tested = true;
+        const raised = run.stepUntil((row) => row.earthenShield !== null, 12);
+        const row = raised[raised.length - 1]!;
+        // The tick after the first hit to land, which is the near node's.
+        expect(row.engineTick).toBe(two.playerShot.impactTick + SEEN.earthenShieldAfterHit);
+        expect(row.earthenShield).toEqual([nearTile[0] - 1, nearTile[1] - 1]);
+        expect(shieldState(run)!.destination).toEqual(farTile);
+      }
+      expect(tested).toBe(true);
+    });
+
+    it('two hits on one node count once: no shield rises (J-2026-05-06)', () => {
+      const { run } = toEarth();
+      const node = earthNodes(run).sort(
+        (a, b) => apart(a.position, run.player.position) - apart(b.position, run.player.position),
+      )[0]!;
+      const noted = () => (Reflect.get(run.encounter, 'earthAttacked') as Coordinate[]).length;
+      run.step([attack({ id: node.id })]);
+      run.stepUntil(() => noted() === 1, 12);
+      // The same node again, by whatever means: it is still one node.
+      (Reflect.get(run.encounter, 'noteEarthAttacked') as (tile: Coordinate) => void).call(run.encounter, [
+        node.position[0],
+        node.position[1],
+      ]);
+      expect(noted()).toBe(1);
+      const rows = run.stepUntil(() => !run.world.getNpc(node.id)?.alive, 12);
+      rows.push(run.step(), run.step());
+      expect(rows.every((row) => row.earthenShield === null)).toBe(true);
+    });
   });
 
   describe("the shield's cover (W-E; BL-D; RSP)", () => {

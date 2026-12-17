@@ -128,11 +128,19 @@ to his burrowed form, 38 of 38), but not which of those ticks the immunity cover
 the tick he starts to burrow to the tick before his burrowed form. **Would settle it:** a hitsplat (or its
 absence) on a player standing in acid or beside an exploding larva through the transition.
 
-## 15. A hit on him while he burrows
+## 15. A hit on him while he burrows (mostly settled)
 
-Between the shield's end and his burrowed form he keeps his shielded form. Whether a hit then lands on his
-own health, the shield or nothing is not recorded. **Choice (policy 15):** it lands on his own health, as it
-would once he is burrowed. **Would settle it:** a log with a hitsplat on him in those five ticks.
+Settled by the packets and the recordings: until his burrowed form his health is the shield's; a broken shield
+lets no attack start on him; a shield his beam ended still resists and still loses health to demonbane (facts
+spec). Still open:
+
+- a hit already in the air when the shield breaks. No recording has one land in those four ticks. **Choice
+  (policy 15):** it deals nothing;
+- the charge bar and cancel clip the game sends with a demonbane hit on a standing shield after the burrow
+  clip (one Leagues capture). **Choice:** not drawn;
+- whether a heal reaches a broken shield. **Choice:** it heals him.
+
+**Would settle it:** a normal-mode clip of a shield broken with a second shot in the air.
 
 ## 16. The Car Slam's damage (settled)
 
@@ -157,7 +165,8 @@ beside him. **Choice (policy 3):** the lick comes first, so a player beside him 
 
 Volatile earth taking the player's max hit for heal effects (W-V); thralls spreading more acid (W-S); holy
 water as a thrown item; the Eye of Ayak's charges; what delves 1 to 7 leave behind (policy 1); the music (no
-music in the simulator); the entry prompt (policy 2).
+music in the simulator); the entry prompt (policy 2); the shield resisting a thrall's hit or a burn (35); the
+player's attack dropping as his shield comes up (34).
 
 ## 20. When the volatile earth goes without a shield
 
@@ -166,12 +175,20 @@ With a shield the rest go two ticks after their death clip (facts spec). Without
 (policy 18):** they die with the last wave and go two ticks later. **Would settle it:** a delve 8 volley in
 which no second node is destroyed, from a transcript.
 
-## 21. Where the earthen shield rises
+## 21. Where the earthen shield rises (mostly settled)
 
-W-E: on the second node destroyed, walking to the first. In both transcripts with a shield whose nodes could be
-read (RSP-1164, RSP-3285), it rose centred on a node that was still standing, not on the one just destroyed.
-**Choice:** W-E's rule. **Would settle it:** a transcript with both destroyed nodes and the shield's spawn tile.
-**Teaches** where to stand for the waves, if the rule differs.
+Settled by the packets and the recordings: on the second node attacked, the tick after a node is destroyed
+with two attacked (facts spec). W-E's "second volatile earth hit" reads either way; a playtester's report that
+it goes by the click led to the check. Still open:
+
+- the second node attacked destroyed before the first. Every recorded volley's first attack landed first.
+  **Choice (policy 32):** the shield rises the tick after the first hit to land, on the second node attacked;
+- the 3 of 15 recorded volleys shot one node after the other whose shield came one or three ticks sooner than
+  the second node's hit by the logged tiles. The player's tile as the shot left may differ from the logged one;
+- since when. A playtester recalls the shield once waiting for the second hit. The oldest capture here, from
+  Grid Master, already has it rise before that hit.
+
+**Would settle it:** a clip of a far node shot and then a near one. **Teaches** where the shield will be.
 
 ## 22. Debris after his death
 
@@ -278,6 +295,22 @@ Four of the 27 recorded larvae that went with their health whole, away from his 
 their thirtieth tick: at 24, 24, 28 and 29. The two at 24 stood where he had been before he burrowed, and
 went on the tick after his first run began. Nothing in the recordings says what took them. **Choice:** 30
 ticks for every larva. **Would settle it:** a capture of a burrow with larvae on his old tiles.
+
+## 34. Whether his change to the shielded form drops the player's attack
+
+W-S lists it among the signs of the shield: "The player will stop attacking Doom after the transition". The
+recordings do not show it plainly: of 29 players shooting him as the shield came up, 14 shot the shield on the
+first tick their weapon was ready and 15 one to four ticks after it, which a new click in the weapon's delay
+would also give. **Choice:** the attack carries on. **Would settle it:** a capture with the player's clicks
+across the form change.
+
+## 35. A thrall's hit and a burn on the shield
+
+W-S: the shield "can only be harmed with demonbane weapons". The engine lands a thrall's hit and a burn pulse
+without the encounter's hit rule, so both take the shield's health here (never its last point, policy 31).
+No capture has a burn on him, and a thrall's hits cannot be told apart in the packets. **Choice:** left as the
+engine has it. **Would settle it:** a capture with a thrall up, or the Scorching bow's special, through a
+shield phase.
 
 ## The most valuable missing observation
 

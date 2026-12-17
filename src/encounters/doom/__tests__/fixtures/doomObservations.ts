@@ -55,7 +55,11 @@ export const DOOM_OBSERVED = {
   larvaLifetime: 30,
   /** RSP: 36 of 36 burrows after a fired shield beam, the fire clip to the burrow clip. */
   burrowAfterShieldBeam: 2,
-  /** RSP: 38 of 38, the burrow clip to the burrowed form; BL-A, BL-B: the shield's health at zero to the form, 2 of 2. */
+  /**
+   * RSP: 38 of 38, the burrow clip to the burrowed form; BL: the shield's health at zero to the form, 24 of 24.
+   * Through those ticks the overlay is the shield's (RSP: 38 of 38), and after a break no attack starts on him
+   * (BL: none in 24 breaks; RSP-1164).
+   */
   burrowedForm: 5,
   /** RSP: the eye's graphics three ticks before his first step, 60 of 60; BL: the way he runs is read then, 66 of 66 runs. */
   eyeBeforeRun: 3,
@@ -75,6 +79,11 @@ export const DOOM_OBSERVED = {
   attackAfterSurfacing: 5,
   /** BL: the volatile earth six ticks after he surfaces, 21 of 21. */
   earthAfterSurfacing: 6,
+  /**
+   * RSP-1164, RSP-3285; BL: the earthen shield the tick after a node's hit lands, once two nodes have been
+   * attacked (5 of 5 volleys with the second attacked before the first hit; 12 of 15 with it attacked after).
+   */
+  earthenShieldAfterHit: 1,
   /** BL: nodes a volley, 14 to 27 (22 volleys). */
   earthCount: [14, 27],
   /** BL: the earth to the first wave, 16 of 16 delve 8 volleys. */

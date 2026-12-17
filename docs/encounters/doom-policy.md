@@ -127,8 +127,17 @@ after he surfaces, never fall between. The owed Rock Throw is forced on his last
 
 ### 15. A hit on him while he burrows
 
-Between the shield's end and his burrowed form, hits land on his own health, as they do once he is burrowed,
-and restart nothing. [Open question 15.]
+Between the shield's end and his burrowed form his health is the shield's (facts spec), and what lands on him
+follows from how the shield ended.
+
+Broken, the shield is gone and no attack starts on him (facts spec). A hit already in the air when it broke
+deals nothing, demonbane or not, and a larva's blast does nothing. No recording has such a hit. A larva that
+reaches his centre in those ticks heals his own health, which the bar shows from his burrowed form.
+
+Ended by his beam, the shield stands by its own rules: demonbane takes its health, anything else is resisted
+with the shield's message, and a blast takes its 100. None of it restarts a charge, breaks the shield or costs
+him health: he is burrowed when he would have been. The game sends a new charge bar and the cancel clip with a
+demonbane hit in those ticks (one Leagues capture); the simulator draws neither. [Open question 15.]
 
 ### 16. The ground a slam throws up
 
@@ -248,3 +257,28 @@ side (facts spec), so the drawn side is taken through him to its opposite when i
 the floor. In a corner the opposite may be off the floor too; then the first of the eight ways, turning
 counter-clockwise from the drawn one, whose spot is on it. No recording has that case. A drop brought back
 onto the floor that would land nearer than 6 tiles from his centre goes to the side's spot. [Open question 32.]
+
+### 31. The shield's last point
+
+The engine kills an NPC whose health reaches zero, and while the shield is up his health is the shield's. So
+the shield breaks on the hit that would take its last point, a point short of the game's 500, and from the
+break to his burrowed form its bar reads 1 where the game's reads 0.
+
+Nothing takes that point, whatever dealt it. A thrall's hit and a burn or poison pulse do not pass through the
+encounter's hit rule, so the engine's own hit cap brings any hit on the shield down to what leaves one point.
+Before this a burn pulse on a nearly broken shield ended the fight as a kill.
+
+Those same hits are not otherwise stopped by the shield: a thrall's hit and a burn pulse take its health,
+where the game's shield is harmed by demonbane alone. [Open question 35.]
+
+### 32. Which node the earthen shield rises on
+
+The shield goes by the order the nodes are attacked in (facts spec). Two cases have no recording:
+
+- the second node attacked is destroyed before the first, as when a far node is shot and then a near one. The
+  shield rises the tick after that first hit to land, on the near node, and walks to the far one;
+- a node destroyed by a hit that was never launched at it as an attack counts as attacked when it is destroyed.
+
+A shot already flying at the second node lands after the shield has risen and destroys it, so that node plays
+its own end a tick or two before the rest go, where the game's goes with the rest. No shield rises once he is
+dead; one Leagues capture has one rise three ticks after his death. [Open question 21.]
