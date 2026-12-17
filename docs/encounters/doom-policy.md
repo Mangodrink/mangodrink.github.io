@@ -225,3 +225,12 @@ The clips of a volley follow the two volleys the packets hold, both of three wav
 draws"): the charge and its loop are timed from the first wave, and the slam is sent two ticks before every
 wave. Delve 8's five waves take the same rule, the slam sent again on each wave's tick but the last. The camera's
 shake is left as it was. [Open question 30.]
+
+### 29. A bind on him
+
+The engine lays Scorching shackles' bind on any demon it is fired at, and holds a bound NPC still even on its
+encounter's own route. His own form lists no freeze resistance, so a bind may lie on it, where it changes
+nothing: he does not walk. No bind is kept while he is burrowed (facts spec): one laid on him, in that form or
+before it, is dropped on each of his burrowed turns. In the game that cannot be told from a bind that stays and
+does not stop a forced move. The special's burn is untouched. A larva the special does not kill is still held
+for the bind's length. [Open question 31.]

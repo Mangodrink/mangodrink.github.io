@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
 import type { Coordinate } from '../../../types/simulation';
 import { doomFloorTiles, isCoveredByRock, tileKey } from '../arena';
-import { attack, type DoomRun, type DoomTraceRow, startDoomRun, walk } from '../trace';
-import { QUIET, restoreArenaAfterEach, toBurrow, toShield } from './doomTestKit';
+import { attack, type DoomRun, type DoomTraceRow, spec, startDoomRun, walk } from '../trace';
+import { QUIET, restoreArenaAfterEach, toBurrow, toShield, toSurface } from './doomTestKit';
 import { DOOM_OBSERVED as SEEN } from './fixtures/doomObservations';
 
 restoreArenaAfterEach();
@@ -120,6 +120,48 @@ describe('the shots of a run (RSP)', () => {
     }
     expect(seen.moving).toBeGreaterThan(0);
     expect(seen.standing).toBeGreaterThan(0);
+  });
+});
+
+describe('a bind on him (W-D; BL-A)', () => {
+  const FAR = 500;
+  /** His tile on each tick of a whole burrow, bound for all of it from his own form or from his burrowed one. */
+  const burrowTiles = (boundIn: 'never' | 'own form' | 'burrowed form') => {
+    const run = startDoomRun({ seed: 9, mechanics: QUIET });
+    const bind = () => {
+      const boss = run.boss()!;
+      const tick = run.engine.currentTick;
+      boss.debuffs = { ...boss.debuffs, boundFromTick: tick, boundUntilTick: tick + FAR };
+    };
+    toShield(run);
+    if (boundIn === 'own form') bind();
+    toBurrow(run);
+    if (boundIn === 'burrowed form') bind();
+    return toSurface(run).map((row) => row.bossTile);
+  };
+
+  it('does not hold his burrowed runs, laid on his own form or on his burrowed one', () => {
+    // W-D: his burrowed form's freeze resistance is 100. BL-A: two Scorching bow specials on his burrowed form at
+    // delve 7, and he ran 9 tiles 9 to 14 ticks later, inside the 21 ticks either would hold a demon for.
+    const free = burrowTiles('never');
+    expect(new Set(free.map(String)).size).toBeGreaterThan(3);
+    expect(burrowTiles('own form')).toEqual(free);
+    expect(burrowTiles('burrowed form')).toEqual(free);
+  });
+
+  it('is what Scorching shackles lays, and he still runs inside its 21 ticks', () => {
+    const run = startDoomRun({ seed: 9, mechanics: QUIET });
+    const formed = toBurrow(run);
+    const energy = run.player.specialAttack.energy;
+    run.step([spec(), attack()]);
+    run.stepUntil(() => run.player.specialAttack.energy < energy, 8);
+    expect(run.player.specialAttack.energy).toBe(energy - 25);
+    const fired = run.engine.currentTick;
+    // The engine binds from two ticks after the special for 21: his first run falls inside that.
+    const rows = run.stepUntil((row) => row.engineTick === fired + 22, 30);
+    const tiles = new Set([formed, ...rows].map((row) => String(row.bossTile)));
+    expect(rows.some((row) => row.attacks.some((entry) => entry.name === 'dash'))).toBe(true);
+    expect(tiles.size).toBeGreaterThan(1);
   });
 });
 

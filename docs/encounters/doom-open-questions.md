@@ -256,6 +256,14 @@ capture's two volleys at delve 5, three waves each (6 of 6 waves). No capture ho
 reset it a tick after the second and third waves and not after the first. **Would settle it:** a delve 8
 capture, or a frame-stepped clip, of a whole volley.
 
+## 31. Whether a larva can be bound
+
+Scorching shackles is accepted on a larva here, as the fight's helpers are demons to the engine (demonbane's
+rule on them needs it), and a larva it does not kill, a giant of another style, stands still for the bind's 21
+ticks. No recording or capture has the special fired at a larva, and the Wiki's larva page gives no freeze
+resistance either way. **Choice (policy 29):** the engine's bind, unchanged. **Would settle it:** a clip of the
+special fired at a larva that survives it.
+
 ## The most valuable missing observation
 
 An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile

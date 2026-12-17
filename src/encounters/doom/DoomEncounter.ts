@@ -2115,6 +2115,7 @@ export class DoomEncounter implements Encounter {
     const burrow = this.burrow;
     this.centreBeforeMove = { tick: ctx.tick, point: this.centrePoint(boss) };
     if (this.phase !== 'burrow' || !burrow || this.stage !== 'fight') return [];
+    this.shedBind(boss);
     const player = ctx.world.getPlayer();
     if (!player) return [];
     if (
@@ -2153,6 +2154,19 @@ export class DoomEncounter implements Encounter {
     // before he stops, so it is spared for the whole run, not only on his last tick.
     if (last) this.crushRocksUnder(last, burrow.destination);
     return [{ npcId: boss.id, path: steps }];
+  }
+
+  /**
+   * No bind holds him while he is burrowed. W-D: his burrowed form's freeze resistance is 100, where his own
+   * form's and his shielded one's list none. BL-A: two Scorching bow specials on his burrowed form at delve 7, and
+   * he ran 9 tiles 9 to 14 ticks later, inside the 21 ticks the special holds a demon for. RSP: each step of a
+   * run is a forced move, not a walk. The engine holds a bound NPC still even on its encounter's own route, so
+   * a bind laid on him, in this form or before it, is dropped on each of his burrowed turns.
+   */
+  private shedBind(boss: NpcActor): void {
+    if (!boss.debuffs) return;
+    delete boss.debuffs.boundFromTick;
+    delete boss.debuffs.boundUntilTick;
   }
 
   private endDash(burrow: Burrow, ctx: EncounterContext): void {
