@@ -259,10 +259,26 @@ capture, or a frame-stepped clip, of a whole volley.
 ## 31. Whether a larva can be bound
 
 Scorching shackles is accepted on a larva here, as the fight's helpers are demons to the engine (demonbane's
-rule on them needs it), and a larva it does not kill, a giant of another style, stands still for the bind's 21
-ticks. No recording or capture has the special fired at a larva, and the Wiki's larva page gives no freeze
-resistance either way. **Choice (policy 29):** the engine's bind, unchanged. **Would settle it:** a clip of the
-special fired at a larva that survives it.
+rule on them needs it). No recording or capture has the special fired at a larva, and the Wiki's larva page
+gives no freeze resistance either way. A playtester checked it in the live game: it does not hold a larva,
+and its burn hurts one of another style. **Choice (policy 29):** as the playtester found. **Would settle it:**
+a clip of the special fired at a larva that survives it.
+
+## 32. The sides shield-phase larvae drop on
+
+With him at the arena's centre the recorded drops fill its western half, from due north round to due south
+(99 phases), in clusters about 5 tiles square; the four sides drawn here (south-west, west, north-west and
+north, W-S) leave out the spots between south and south-west that 11 of the packets' 61 phases used. Off centre there
+are 6 phases, 3 of them mirrored (policy 30), and none in a corner. **Choice (policies 7 and 30):** the four
+sides, mirrored when they have no room. **Would settle it:** a refit of the side to the recorded clusters,
+and recordings of shield phases after a burrow that ends in a corner.
+
+## 33. Larvae that go before their 30 ticks
+
+Four of the 27 recorded larvae that went with their health whole, away from his centre, went sooner than
+their thirtieth tick: at 24, 24, 28 and 29. The two at 24 stood where he had been before he burrowed, and
+went on the tick after his first run began. Nothing in the recordings says what took them. **Choice:** 30
+ticks for every larva. **Would settle it:** a capture of a burrow with larvae on his old tiles.
 
 ## The most valuable missing observation
 

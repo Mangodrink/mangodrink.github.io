@@ -488,5 +488,6 @@ export const REPLAY_COMPATIBILITY_DIGESTS: Readonly<Record<string, Readonly<Reco
     'engine=32,doom=6': '481f54a7',
     'engine=32,doom=7': 'f5f45faa',
     'engine=32,doom=8': 'f5f45faa',
+    'engine=32,doom=9': 'f5f45faa',
   },
 };

@@ -43,6 +43,16 @@ export const DOOM_OBSERVED = {
   shieldFirstLarva: 5,
   /** BL: ticks between shield larvae, 168 gaps of 4, 5 or 6. */
   shieldLarvaSpacing: [4, 6],
+  /**
+   * BL: 287 of 287 shield-phase larvae dropped 6 to 12 tiles from his centre, 37 of them in the 6 phases he
+   * stood off the arena's centre for; RSP: 238 of 238.
+   */
+  shieldLarvaDistance: [6, 12],
+  /**
+   * RSP: of 358 larvae none outlasted 30 ticks from being added, and 31 were removed on exactly that tick with no
+   * death clip; BL: 23 of the 27 that went with their health whole and away from his centre.
+   */
+  larvaLifetime: 30,
   /** RSP: 36 of 36 burrows after a fired shield beam, the fire clip to the burrow clip. */
   burrowAfterShieldBeam: 2,
   /** RSP: 38 of 38, the burrow clip to the burrowed form; BL-A, BL-B: the shield's health at zero to the form, 2 of 2. */

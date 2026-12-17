@@ -108,6 +108,7 @@ import {
   DOOM_LARVA_HP,
   DOOM_LARVA_KILL_HOLD_TICKS,
   DOOM_LARVA_LEAK_DAMAGE,
+  DOOM_LARVA_LIFETIME_TICKS,
   DOOM_LARVA_SHIELD_DAMAGE,
   DOOM_LARVA_SPAWN_TURNS,
   DOOM_LARVA_TICKS_PER_TILE,
@@ -132,6 +133,7 @@ import {
   DOOM_SHIELD_FIRST_LARVA_TICKS,
   DOOM_SHIELD_HP,
   DOOM_SHIELD_HP_FRACTION,
+  DOOM_SHIELD_LARVA_MIN_DISTANCE,
   DOOM_SHIELD_LARVA_SPACING,
   DOOM_SHIELD_MIN_ATTACKS,
   DOOM_SHIELD_TRANSITION_TICKS,
@@ -231,6 +233,8 @@ const SHIELD_LARVA_SIDES: readonly Coordinate[] = [
   [-1, 1],
   [0, 1],
 ];
+/** They drop 8 to 10 tiles out along their side (`shieldTurn`); this is the middle of that, the side's own spot. */
+const SHIELD_LARVA_SIDE_REACH = 9;
 
 /** Demonbane melee and ranged weapons by base id (/w/Demonbane_weapons), as `ordinaryAttackModifiers.ts` lists them. */
 const DEMONBANE_WEAPON_IDS: ReadonlySet<number> = new Set([2402, 6745, 6746, 19675, 29577, 29589, 29591]);
@@ -1256,7 +1260,9 @@ export class DoomEncounter implements Encounter {
     const boss = ctx.world.getNpc(this.bossId);
     const larva = doomLarvaState(actor);
     if (larva) {
-      if (!boss || !actor.alive || ctx.tick < larva.moveFromTick) return [];
+      // No bind holds a larva (simulator policy 29), and one whose time is up takes no last step.
+      this.shedBind(actor);
+      if (!boss || !actor.alive || ctx.tick < larva.moveFromTick || this.larvaSpent(actor, ctx.tick)) return [];
       // One tile every two ticks (BL-A, BL-B), sent as a crawl, so the client draws the step over both
       // ticks (RSP: all 2,657 larva steps in the six captures are crawls).
       if ((ctx.tick - larva.moveFromTick) % DOOM_LARVA_TICKS_PER_TILE !== 0) return [];
@@ -1311,7 +1317,11 @@ export class DoomEncounter implements Encounter {
   processNpcTick(actor: NpcActor, ctx: EncounterContext, _mechanics: Partial<MechanicsConfig>): EncounterTickResult {
     if (actor.id === this.bossId) return this.bossTurn(actor, ctx);
     const larva = doomLarvaState(actor);
-    if (larva && actor.alive) this.larvaTurn(actor, larva.giant, ctx);
+    if (larva && actor.alive) {
+      // Its time up, a larva is simply removed: no blast, no heal (`DOOM_LARVA_LIFETIME_TICKS`).
+      if (this.larvaSpent(actor, ctx.tick)) ctx.despawnNpc(actor.id);
+      else this.larvaTurn(actor, larva.giant, ctx);
+    }
     if (isDoomEarthenShield(actor) && this.earthenShield?.id === actor.id) {
       // J-2025-08-06: the shield's centre tile clears the acid in its path.
       const centre: Coordinate = [actor.position[0] + 1, actor.position[1] + 1];
@@ -1867,8 +1877,35 @@ export class DoomEncounter implements Encounter {
     boss.vitals = { hp: DOOM_SHIELD_HP, maxHp: DOOM_SHIELD_HP };
     this.charge = { kind: 'shield', startTick: ctx.tick, fireTick: ctx.tick + DOOM_SHIELD_CHARGE_TICKS };
     this.nextShieldLarvaTick = ctx.tick + DOOM_SHIELD_FIRST_LARVA_TICKS;
-    this.shieldLarvaSide = SHIELD_LARVA_SIDES[Math.floor(this.random() * SHIELD_LARVA_SIDES.length)] ?? [-1, 0];
+    this.shieldLarvaSide = this.shieldSide(
+      boss,
+      SHIELD_LARVA_SIDES[Math.floor(this.random() * SHIELD_LARVA_SIDES.length)] ?? [-1, 0],
+    );
     this.shieldStartTick = ctx.tick;
+  }
+
+  /**
+   * The side a shield phase's larvae drop on, turned to keep them on the floor. Where he stands at the arena's
+   * centre every recorded phase drops them on its western half (BL 38, RSP 61). Off centre, as he is for a shield
+   * after a burrow, 3 of the 6 recorded phases dropped them on his eastern side, each the mirror through him of
+   * a western spot that would have been off the floor (BL). So a drawn side whose spot is off the floor is
+   * taken through him to its opposite. In a corner neither may fit: then the first way round from the drawn
+   * side that does (simulator policy 30).
+   */
+  private shieldSide(boss: NpcActor, drawn: Coordinate): Coordinate {
+    const floor = new Set(doomFloorTiles());
+    const [cx, cy] = this.centreOf(boss);
+    const fits = ([vx, vy]: Coordinate): boolean =>
+      floor.has(tileKey(cx + vx * SHIELD_LARVA_SIDE_REACH, cy + vy * SHIELD_LARVA_SIDE_REACH));
+    if (fits(drawn)) return drawn;
+    const opposite: Coordinate = [-drawn[0], -drawn[1]];
+    if (fits(opposite)) return opposite;
+    const from = COMPASS_STEPS.findIndex(([vx, vy]) => vx === drawn[0] && vy === drawn[1]);
+    for (let turn = 1; turn < COMPASS_STEPS.length; turn++) {
+      const side = COMPASS_STEPS[(from + turn) % COMPASS_STEPS.length];
+      if (side && fits(side)) return side;
+    }
+    return drawn;
   }
 
   /**
@@ -1894,8 +1931,13 @@ export class DoomEncounter implements Encounter {
     const [cx, cy] = this.centreOf(boss);
     const distance = 8 + Math.floor(this.random() * 3);
     const lateral = Math.floor(this.random() * 5) - 2;
-    // The spread runs across the line they walk in on.
-    const tile = this.clampToFloor([cx + vx * distance - vy * lateral, cy + vy * distance + vx * lateral]);
+    // The spread runs across the line they walk in on. Brought back onto the floor, a tile never ends nearer
+    // him than the recordings have one (`DOOM_SHIELD_LARVA_MIN_DISTANCE`): the side's own spot stands in.
+    const clamped = this.clampToFloor([cx + vx * distance - vy * lateral, cy + vy * distance + vx * lateral]);
+    const tile =
+      chebyshev(clamped, [cx, cy]) >= DOOM_SHIELD_LARVA_MIN_DISTANCE
+        ? clamped
+        : this.clampToFloor([cx + vx * SHIELD_LARVA_SIDE_REACH, cy + vy * SHIELD_LARVA_SIDE_REACH]);
     const styles: DoomLarvaStyle[] = ['range', 'magic', 'melee'];
     this.spawnLarva(tile, styles[Math.floor(this.random() * styles.length)] ?? 'range', false, true, ctx);
   }
@@ -2161,12 +2203,14 @@ export class DoomEncounter implements Encounter {
    * form's and his shielded one's list none. BL-A: two Scorching bow specials on his burrowed form at delve 7, and
    * he ran 9 tiles 9 to 14 ticks later, inside the 21 ticks the special holds a demon for. RSP: each step of a
    * run is a forced move, not a walk. The engine holds a bound NPC still even on its encounter's own route, so
-   * a bind laid on him, in this form or before it, is dropped on each of his burrowed turns.
+   * a bind laid on him, in this form or before it, is dropped on each of his burrowed turns. A larva's is
+   * dropped on each of its turns too: a playtester's check in the game found the special does not hold one
+   * (simulator policy 29).
    */
-  private shedBind(boss: NpcActor): void {
-    if (!boss.debuffs) return;
-    delete boss.debuffs.boundFromTick;
-    delete boss.debuffs.boundUntilTick;
+  private shedBind(npc: NpcActor): void {
+    if (!npc.debuffs) return;
+    delete npc.debuffs.boundFromTick;
+    delete npc.debuffs.boundUntilTick;
   }
 
   private endDash(burrow: Burrow, ctx: EncounterContext): void {
@@ -2441,6 +2485,11 @@ export class DoomEncounter implements Encounter {
         { spotAnimId: DOOM_SPOTANIMS.larvaSpawn, target: { kind: 'tile', position: tile }, delayCycles: 0, height: 0 },
       ],
     });
+  }
+
+  /** Whether a larva has had its 30 ticks since it dropped. */
+  private larvaSpent(larva: NpcActor, tick: number): boolean {
+    return larva.spawnTick !== undefined && tick >= larva.spawnTick + DOOM_LARVA_LIFETIME_TICKS;
   }
 
   /** W-S: a larva reaching his very centre heals him, hits the player, and adds a Demonic Charge. */

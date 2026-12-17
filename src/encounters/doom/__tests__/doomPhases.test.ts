@@ -3,7 +3,7 @@ import { CombatSystem } from '../../../core/combat/CombatSystem';
 import { isEncounterVisualEvent } from '../../../core/events/encounterVisual';
 import { doomLarvaState } from '../../../npcs/doom/actors';
 import type { Coordinate } from '../../../types/simulation';
-import { tileKey } from '../arena';
+import { doomFloorTiles, tileKey } from '../arena';
 import { DOOM_BOSS_ID as BOSS, DOOM_MESSAGES, DOOM_SHIELD_HP } from '../constants';
 import { DOOM_CLIPS } from '../DoomEncounter';
 import {
@@ -12,6 +12,7 @@ import {
   type DoomTraceRow,
   equip,
   DOOM_FIXTURE_ITEMS as ITEM,
+  spec,
   startDoomRun,
   walk,
 } from '../trace';
@@ -214,6 +215,98 @@ describe('attacking a larva', () => {
   });
 });
 
+describe("a larva's 30 ticks (RSP; BL)", () => {
+  /** Every larva of a run through a shield phase and the burrow after it: the tick it dropped and the last it was seen. */
+  const lives = (seed: number) => {
+    const run = startDoomRun({ seed, mechanics: SAFE });
+    toShield(run);
+    const seen = new Map<string, { dropped: number; last: DoomTraceRow; tile: Coordinate }>();
+    const rows: DoomTraceRow[] = [];
+    // The shield stands its whole charge, the player idle: larvae drop to its end and are still out as he burrows.
+    for (let tick = 0; tick < 90; tick++) {
+      const row = run.step();
+      rows.push(row);
+      for (const larva of row.larvae) {
+        const dropped = run.world.getNpc(larva.id)!.spawnTick!;
+        seen.set(larva.id, { dropped, last: row, tile: larva.tile });
+      }
+    }
+    return { run, rows, seen };
+  };
+
+  it('is all it has: one that has not reached him by then is gone, with no blast and no heal', () => {
+    const spent: { dropped: number; last: DoomTraceRow; tile: Coordinate }[] = [];
+    for (const seed of [3, 7]) {
+      const { rows, seen } = lives(seed);
+      const byTick = new Map(rows.map((row) => [row.engineTick, row]));
+      for (const life of seen.values()) {
+        // None is seen past the tick before its thirtieth.
+        expect(life.last.engineTick - life.dropped).toBeLessThan(SEEN.larvaLifetime);
+        if (life.last.engineTick - life.dropped !== SEEN.larvaLifetime - 1) continue;
+        const gone = byTick.get(life.dropped + SEEN.larvaLifetime);
+        if (!gone) continue;
+        spent.push(life);
+        // Removed on its thirtieth tick, wherever it had got to, and nothing comes of it.
+        expect(gone.damage.map((hit) => hit.source)).not.toContain('DoomLarvaExplosion');
+        expect(gone.damage.map((hit) => hit.source)).not.toContain('DoomLarvaLeak');
+        const after = byTick.get(gone.engineTick + 1);
+        expect(after?.damage.map((hit) => hit.source) ?? []).not.toContain('DoomLarvaExplosion');
+      }
+    }
+    // The larvae of a shield left to its beam are out when he burrows, and do not last his runs.
+    expect(spent.length).toBeGreaterThan(1);
+  });
+
+  it('does not follow him through a burrow: none of a shield phase is left by his second run', () => {
+    const { run, rows } = lives(3);
+    const burrowed = rows.find((row) => row.bossForm === 14709)!;
+    const out = rows.filter((row) => row.engineTick >= burrowed.engineTick + SEEN.larvaLifetime);
+    expect(out.length).toBeGreaterThan(0);
+    for (const row of out) if (run.state().phase === 'burrow' || row.phase === 'burrow') expect(row.larvae).toEqual([]);
+  });
+});
+
+describe('Scorching shackles on a larva', () => {
+  it('lays its burn, which a larva takes whatever its style, and does not hold it', () => {
+    // A playtester's check in the game (policy 29): the special does not bind a larva, and one of another style
+    // still burns. Here a giant magic larva, which a bow does nothing to.
+    const { run, rows } = findRun(
+      { mechanics: SAFE },
+      (row) => row.larvae.some((larva) => larva.style === 'magic'),
+      160,
+    );
+    const { id, tile } = rows[rows.length - 1]!.larvae.find((larva) => larva.style === 'magic')!;
+    expect(run.world.getNpc(id)!.npcTypeId).toBe(14789);
+    const hitpoints = run.world.getNpc(id)!.vitals.hp;
+    const energy = run.player.specialAttack.energy;
+    run.step([spec(), attack({ id })]);
+    const tiles = new Set<string>([String(tile)]);
+    const burns: number[] = [];
+    for (let tick = 0; tick < 10 && run.world.getNpc(id)?.alive; tick++) {
+      run.step();
+      const larva = run.world.getNpc(id);
+      if (larva?.alive) tiles.add(String(larva.position));
+      burns.push(
+        ...run.engine
+          .getLastTickEvents()
+          .filter(
+            (event): event is Extract<typeof event, { type: 'hitsplat_spawned' }> =>
+              event.type === 'hitsplat_spawned' && event.targetId === id && event.hitsplatType === 'burn',
+          )
+          .map((event) => event.amount),
+      );
+    }
+    expect(run.player.specialAttack.energy).toBe(energy - 25);
+    // It crawls on, a tile every two ticks, through the 21 ticks the engine would have held it.
+    expect(tiles.size).toBeGreaterThan(3);
+    // And burns: a point a pulse, off its four hitpoints.
+    expect(burns.length).toBeGreaterThan(1);
+    expect(burns.every((amount) => amount === 1)).toBe(true);
+    const left = run.world.getNpc(id);
+    if (left?.alive) expect(left.vitals.hp).toBe(hitpoints - burns.length);
+  });
+});
+
 describe('the demonic shield', () => {
   it('comes up two ticks after the attack turn that finds him under three quarters health', () => {
     const run = startDoomRun({ seed: 4, mechanics: QUIET });
@@ -396,6 +489,56 @@ describe('the demonic shield', () => {
       expect(gap).toBeGreaterThanOrEqual(SEEN.shieldLarvaSpacing[0]);
       expect(gap).toBeLessThanOrEqual(SEEN.shieldLarvaSpacing[1]);
     }
+  });
+
+  it('drops them 6 to 12 tiles from him on the floor wherever he stands: off centre, on the side that has room', () => {
+    // BL: in 3 of the 6 recorded shield phases with him off the arena's centre the larvae dropped on his eastern
+    // side, each the mirror of a western spot that would have been off the floor; none dropped nearer than 6 tiles.
+    const floor = new Set(doomFloorTiles());
+    // His south-west tile for a centre 10 tiles west of the arena's, 10 east, 10 south, and in its south-west corner.
+    const stands: Coordinate[] = [
+      [19, 35],
+      [39, 35],
+      [29, 25],
+      [20, 26],
+    ];
+    const across = new Map<string, number[]>(stands.map((stand) => [String(stand), []]));
+    for (const stand of stands) {
+      for (let seed = 1; seed <= 6; seed++) {
+        // As `toShield`, with him moved as he appears; beside the player his attack turn is a tongue lash.
+        const run = startDoomRun({ seed, mechanics: SAFE });
+        toT0(run);
+        run.boss()!.position = [...stand];
+        const attacked = (row: DoomTraceRow) =>
+          row.attacks.some((entry) => ['standard', 'rock', 'tongue'].includes(entry.name));
+        run.stepUntil(attacked, 40);
+        run.stepUntil(attacked, 40);
+        setDoomHp(run, Math.floor(run.boss()!.vitals.maxHp * 0.7));
+        const shield = run.stepUntil((row) => row.phase === 'shield', 60).at(-1)!;
+        expect(shield.bossTile).toEqual(stand);
+        const centre: Coordinate = [stand[0] + 2, stand[1] + 2];
+        const before = new Set(shield.larvae.map((larva) => larva.id));
+        const rows = run.stepUntil((row) => row.phase !== 'shield', 18);
+        for (const row of rows)
+          for (const larva of row.larvae) {
+            if (before.has(larva.id)) continue;
+            before.add(larva.id);
+            const distance = apart(larva.tile, centre);
+            expect(distance, `he at ${stand}, seed ${seed}, larva at ${larva.tile}`).toBeGreaterThanOrEqual(
+              SEEN.shieldLarvaDistance[0],
+            );
+            expect(distance).toBeLessThanOrEqual(SEEN.shieldLarvaDistance[1]);
+            expect(floor.has(tileKey(larva.tile[0], larva.tile[1]))).toBe(true);
+            across.get(String(stand))!.push(larva.tile[0] - centre[0]);
+          }
+      }
+    }
+    // Against the west wall the western sides have no room: they come from his east, or from the north as ever,
+    // a tile or two either side of him. Against the east wall, from his west and north as ever.
+    const west = across.get('19,35')!;
+    expect(Math.min(...west)).toBeGreaterThanOrEqual(-2);
+    expect(Math.max(...west)).toBeGreaterThanOrEqual(SEEN.shieldLarvaDistance[0]);
+    expect(Math.max(...across.get('39,35')!)).toBeLessThanOrEqual(2);
   });
 
   it('spaces its larvae 4, 5 or 6 ticks apart, each of the three in turn (BL: 50, 47 and 49 of 146 gaps)', () => {

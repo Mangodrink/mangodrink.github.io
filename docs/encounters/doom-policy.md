@@ -65,7 +65,8 @@ Outside the shield phase a spawn is possible every fourth attack turn at even od
 magic), 9 to 12 tiles from his centre along the line to the player and up to 2 either side of it, on the
 floor. In the shield phase larvae of all three styles come from
 one of the four sides W-S names, the first five ticks after the form change and then 4, 5 or 6 ticks apart
-at even odds. [Open question 6.]
+at even odds, 8 to 10 tiles out along the side and up to 2 across it (policy 30 for a side with no room).
+[Open questions 6 and 32.]
 
 ### 8. A larva blast never takes his last hitpoint
 
@@ -226,11 +227,24 @@ draws"): the charge and its loop are timed from the first wave, and the slam is 
 wave. Delve 8's five waves take the same rule, the slam sent again on each wave's tick but the last. The camera's
 shake is left as it was. [Open question 30.]
 
-### 29. A bind on him
+### 29. A bind on him or on a larva
 
 The engine lays Scorching shackles' bind on any demon it is fired at, and holds a bound NPC still even on its
 encounter's own route. His own form lists no freeze resistance, so a bind may lie on it, where it changes
 nothing: he does not walk. No bind is kept while he is burrowed (facts spec): one laid on him, in that form or
 before it, is dropped on each of his burrowed turns. In the game that cannot be told from a bind that stays and
-does not stop a forced move. The special's burn is untouched. A larva the special does not kill is still held
-for the bind's length. [Open question 31.]
+does not stop a forced move. The special's burn is untouched.
+
+A larva keeps no bind either. This follows a playtester's check in the live game (PT, 17 December 2026): the
+special does not hold a larva, and its burn hurts one of a style the bow does nothing to. No recording backs
+it. The burn is the engine's, a typeless point a pulse, which a larva's prayers do not stop: it takes a giant
+of another style in four pulses. [Open question 31.]
+
+### 30. The side shield-phase larvae drop on when it has no room
+
+A shield phase draws one of the four sides and drops its larvae 8 to 10 tiles out along it. Off the arena's
+centre that spot may be off the floor. The recordings' three such phases each dropped them on the opposite
+side (facts spec), so the drawn side is taken through him to its opposite when its spot, 9 tiles out, is off
+the floor. In a corner the opposite may be off the floor too; then the first of the eight ways, turning
+counter-clockwise from the drawn one, whose spot is on it. No recording has that case. A drop brought back
+onto the floor that would land nearer than 6 tiles from his centre goes to the side's spot. [Open question 32.]

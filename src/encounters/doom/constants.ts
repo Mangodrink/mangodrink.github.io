@@ -242,6 +242,11 @@ export const DOOM_ATTACK_AFTER_SURFACING_TICKS = 5;
  */
 export const DOOM_SHIELD_LARVA_SPACING: readonly [number, number] = [4, 6];
 /**
+ * How near his centre a shield-phase larva drops, at the least: 6 tiles, and 12 at the most (BL: 287 of 287,
+ * 37 of them in the 6 shield phases he stood off the arena's centre for; RSP: 238 of 238).
+ */
+export const DOOM_SHIELD_LARVA_MIN_DISTANCE = 6;
+/**
  * Rocks that fall as he burrows on delve 8: 16 in 12 of 21 burrows, 15 in 8 and 14 in one (BL).
  * Simulator policy 10 drops 15 or 16, evenly.
  */
@@ -282,6 +287,14 @@ export const DOOM_VOLATILE_EARTH_AFTER_BURROW_TICKS = 6;
 export const DOOM_LARVA_HP = 2;
 export const DOOM_GIANT_LARVA_HP = 4;
 export const DOOM_LARVA_TICKS_PER_TILE = 2;
+/**
+ * A larva that has neither reached him nor died is gone 30 ticks after it drops, with no blast and no heal: it
+ * is simply removed. RSP: of 358 larvae none lasted longer, and 31 were removed exactly 30 ticks after they were
+ * added, with no death clip, 28 of them 2 or more tiles from his centre. BL: 23 of the 27 that went with their
+ * health whole and away from his centre went on that tick (the others at 24, 24, 28 and 29), and none of the
+ * rest outlived it. It is why the larvae of a shield phase do not follow him through a burrow for long.
+ */
+export const DOOM_LARVA_LIFETIME_TICKS = 30;
 /**
  * How long the player holds fire on a larva whose killing hit is in flight (simulator policy 21): longer than any
  * hit's flight and the tick it explodes on, so the hold outlasts the larva.

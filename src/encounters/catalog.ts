@@ -163,7 +163,9 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // their immunity. 1 to 6 play back only.
   // 8: no bind holds him while he is burrowed, so a run after Scorching shackles goes where it did not before.
   // 1 to 7 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 8 },
+  // 9: a larva is gone 30 ticks after it drops; shield-phase larvae drop on the side that has room, never
+  // nearer him than 6 tiles; and no bind holds a larva. 1 to 8 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 9 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(
