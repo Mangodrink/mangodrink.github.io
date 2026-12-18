@@ -58,7 +58,8 @@ export const DOOM_OBSERVED = {
   /**
    * RSP: 38 of 38, the burrow clip to the burrowed form; BL: the shield's health at zero to the form, 24 of 24.
    * Through those ticks the overlay is the shield's (RSP: 38 of 38), and after a break no attack starts on him
-   * (BL: none in 24 breaks; RSP-1164).
+   * (BL: none in 24 breaks; RSP-1164) and acid spares the player (BL: no health lost on a pool on the break's
+   * tick or the three after it, 5 of 5).
    */
   burrowedForm: 5,
   /** RSP: the eye's graphics three ticks before his first step, 60 of 60; BL: the way he runs is read then, 66 of 66 runs. */

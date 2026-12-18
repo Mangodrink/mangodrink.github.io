@@ -606,27 +606,71 @@ describe('the demonic shield', () => {
     });
   });
 
-  it('while he burrows nothing of his hurts the player, acid included; it does again once he is burrowed', () => {
-    const run = startDoomRun({ seed: 4, mechanics: QUIET });
-    toShield(run);
-    setDoomHp(run, 2);
-    run.stepUntil(
-      (row) => row.phase === 'burrow',
-      40,
-      (last) => (last === null || last.playerShot === null ? [attack()] : []),
-    );
-    // Acid under the player for the whole burrowing, and on the tile beside it.
-    const acid = Reflect.get(run.encounter, 'acid') as Set<string>;
-    const [px, py] = run.player.position;
-    acid.add(tileKey(px, py));
-    acid.add(tileKey(px + 1, py));
-    const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
-    expect(rows.slice(0, -1).flatMap((row) => row.damage)).toEqual([]);
-    // The grace ends as his burrowed form appears: the pool under the player burns again from that tick, and
-    // stepping onto the next one hurts on the tick after the step.
-    expect(rows[rows.length - 1]!.damage.map((entry) => entry.source)).toEqual(['DoomAcidBlood']);
-    run.step([walk(px + 1, py)]);
-    expect(run.step().damage.map((entry) => entry.source)).toContain('DoomAcidBlood');
+  describe('the grace period (W-S; BL)', () => {
+    const acidHits = (row: DoomTraceRow) => row.damage.filter((entry) => entry.source === 'DoomAcidBlood').length;
+    /** Acid under the player, who stands still, and on the tile east of them. */
+    function standInAcid(run: DoomRun): Coordinate {
+      const acid = Reflect.get(run.encounter, 'acid') as Set<string>;
+      const [px, py] = run.player.position;
+      acid.add(tileKey(px, py));
+      acid.add(tileKey(px + 1, py));
+      return [px, py];
+    }
+
+    it('from the tick the shield breaks to his burrowed form nothing of his hurts the player, acid included', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      toShield(run);
+      const [px, py] = standInAcid(run);
+      setDoomHp(run, 2);
+      const shooting = run.stepUntil(
+        (row) => row.phase === 'burrow',
+        40,
+        (last) => (last === null || last.playerShot === null ? [attack()] : []),
+      );
+      const broken = shooting.find((row) => row.phase === 'shield' && row.bossHp === 1)!;
+      expect(broken).toBeDefined();
+      // BL: a player who began a tick on a pool lost health the tick before the break (2 of 2).
+      const before = shooting.filter((row) => row.engineTick < broken.engineTick);
+      expect(before.length).toBeGreaterThan(0);
+      expect(before.map(acidHits)).toEqual(before.map(() => 1));
+      // None on the break's own tick or after it (BL: 0 of 5), until his burrowed form.
+      const rows = run.stepUntil((row) => row.bossForm === 14709, 10);
+      const between = [...shooting, ...rows].filter(
+        (row) => row.engineTick >= broken.engineTick && row.engineTick < broken.engineTick + SEEN.burrowedForm,
+      );
+      expect(between).toHaveLength(SEEN.burrowedForm);
+      expect(between.flatMap((row) => row.damage)).toEqual([]);
+      // The grace ends as his burrowed form appears (RSP-3340: an acid splat on that tick and the next; BL: health
+      // lost the tick after it, 2 of 2): the pool under the player burns again from that tick, and stepping
+      // onto the next one hurts on the tick after the step.
+      const formed = rows[rows.length - 1]!;
+      expect(formed.engineTick).toBe(broken.engineTick + SEEN.burrowedForm);
+      expect(formed.damage.map((entry) => entry.source)).toEqual(['DoomAcidBlood']);
+      run.step([walk(px + 1, py)]);
+      expect(run.step().damage.map((entry) => entry.source)).toContain('DoomAcidBlood');
+    });
+
+    it('after his beam it starts as he starts to burrow: the beam and the acid of its two ticks still hurt (policy 13)', () => {
+      const run = startDoomRun({ seed: 4, mechanics: QUIET });
+      toShield(run);
+      standInAcid(run);
+      const charging = run.stepUntil((row) => row.phase === 'burrow', 30);
+      const fired = charging[charging.length - 1]!;
+      const rows = [fired, ...run.stepUntil((row) => row.bossForm === 14709, 12)];
+      const at = (offset: number) => rows.find((row) => row.engineTick === fired.engineTick + offset)!;
+      // The tick he fires and the tick the beam lands: acid as before, and the beam's 99.
+      expect(acidHits(at(0))).toBe(1);
+      expect(
+        at(1)
+          .damage.map((entry) => entry.source)
+          .sort(),
+      ).toEqual(['DoomAcidBlood', 'DoomBeam']);
+      // From the burrow clip to the tick before his burrowed form: nothing.
+      const burrowClip = SEEN.burrowAfterShieldBeam;
+      for (let offset = burrowClip; offset < burrowClip + SEEN.burrowedForm; offset++)
+        expect(at(offset).damage, `fired + ${offset}`).toEqual([]);
+      expect(acidHits(at(burrowClip + SEEN.burrowedForm))).toBe(1);
+    });
   });
 
   it('drops larvae of all three styles from one side, the first five ticks after it rises, then every 4 to 6', () => {

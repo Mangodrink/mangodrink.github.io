@@ -483,8 +483,10 @@ export class DoomEncounter implements Encounter {
   private shieldEnd: 'broken' | 'fired' | null = null;
   /**
    * W-S: "a short grace period in which players are immune to all incoming damage incurred from Doom and
-   * its related assets" as he burrows. Simulator policy 13: from the tick he starts to burrow to the tick
-   * before his burrowed form appears.
+   * its related assets" as he burrows. From the tick the shield breaks, or after his beam the tick he starts
+   * to burrow, to the tick before his burrowed form appears (simulator policy 13). BL: a player who began a
+   * tick on a pool lost health the tick before the break (2 of 2), none on the break's tick or the three after
+   * it (0 of 5), and health again the tick after his burrowed form (2 of 2).
    */
   private grace: { readonly from: number; readonly until: number } | null = null;
   private nextShieldLarvaTick: number | null = null;
@@ -1039,6 +1041,8 @@ export class DoomEncounter implements Encounter {
     this.shieldBroken = true;
     this.shieldBreakTick = tick;
     boss.attackBlockedUntilTick = tick + DOOM_BURROWED_FORM_TICKS;
+    // The grace period starts with the break, not with the next tick's turn that starts his burrow.
+    this.grace = { from: tick, until: tick + DOOM_BURROWED_FORM_TICKS };
   }
 
   private restartCharge(tick: number, ticks: number, ctx: Pick<EncounterContext, 'tickEvents'>): void {
@@ -1144,10 +1148,12 @@ export class DoomEncounter implements Encounter {
     }
     // A spray's acid lands the tick after the hit (RSP: 2,489 of 2,489 new pools).
     this.landAcid(ctx.tick);
+    // The pool under the player burns after his turn (`completeNpcBand`), so a shield broken this tick already
+    // spares them: BL, a player on a pool lost no health on the break's own tick.
     const acidHit = this.acidHit(ctx);
+    if (acidHit) this.bandDamages.push(acidHit);
     // W-S: nothing of his hurts the player while he burrows (policy 13). What fell due in it is spent.
     if (this.isInGrace(ctx.tick)) return [];
-    if (acidHit) damages.push(acidHit);
     return damages;
   }
 

@@ -121,12 +121,19 @@ beside his centre surviving a run. **Choice (policy 10):** a run breaks every ro
 footprint, except the one on his centre where the run ends. **Would settle it:** more runs that pass over
 thrown rocks.
 
-## 14. How long the burrow's grace period lasts
+## 14. How long the burrow's grace period lasts (partly settled)
 
-W-S names "a short grace period" as he burrows. The burrow's opening is measured (5 ticks from the burrow clip
-to his burrowed form, 38 of 38), but not which of those ticks the immunity covers. **Choice (policy 13):** from
-the tick he starts to burrow to the tick before his burrowed form. **Would settle it:** a hitsplat (or its
-absence) on a player standing in acid or beside an exploding larva through the transition.
+W-S names "a short grace period" as he burrows. Settled by the recordings for a broken shield: acid spares the
+player from the break's own tick, through at least three ticks after it, and burns again from his burrowed
+form (facts spec). Still open:
+
+- the tick before his burrowed form, which no recording has a player in acid on. **Choice (policy 13):** spared;
+- after his beam, whether it starts as he fires, as the beam lands or with the burrow clip. **Choice:** with
+  the burrow clip;
+- whether a larva's blast or a rock's debris is spared on the break's own tick. **Choice:** what fell due
+  before his turn lands.
+
+**Would settle it:** a hitsplat (or its absence) on a player standing in acid through a beam's ending.
 
 ## 15. A hit on him while he burrows (mostly settled)
 

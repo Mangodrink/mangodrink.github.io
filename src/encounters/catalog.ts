@@ -168,7 +168,9 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // 10: a broken shield lets no attack start on him until his burrowed form, and until that form his health is
   // the shield's (a heal in the shield heals it, and nothing takes its last point); the earthen shield rises on
   // the second node attacked, the tick after the first is destroyed. 1 to 9 play back only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 10 },
+  // 11: the grace period starts on the tick the shield breaks, and acid burns after his turn. 1 to 10 play back
+  // only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 11 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

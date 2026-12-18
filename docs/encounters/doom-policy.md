@@ -117,7 +117,15 @@ Zaryte crossbow in its slot and the Book of the Dead in the first free one.
 ### 13. The grace period as he burrows
 
 From the tick he starts to burrow to the tick before his burrowed form appears, nothing of his hurts the
-player: his attacks, acid, larvae and their blasts. What falls due in it is spent. [Open question 14.]
+player: his attacks, acid, larvae and their blasts. What falls due in it is spent.
+
+After a break that first tick is the break's own (facts spec). The pool under the player is judged after his
+turn on every tick, so a shield broken during a tick already spares them on it; what fell due before his turn
+on that tick, a larva's blast or a rock's debris, still lands.
+
+After his beam it starts two ticks after he fires, with the burrow clip: the beam's 99 and the acid of those
+two ticks still land. No recording has a player in acid there. The tick before his burrowed form is spared by
+both rules and recorded by neither. [Open question 14.]
 
 ### 14. His quiet ticks before a volley
 
