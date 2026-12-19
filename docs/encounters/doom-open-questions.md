@@ -20,12 +20,19 @@ settle it:** another run whose Rock Throws wait 16 ticks, recorded with its proj
 
 ## 2. His turn with the player beside him
 
-W-S: beside him he licks for up to 40. In all the streams read, delves 1 to 8, he licked once (on delve 4).
-In the one delve 8 run where the player stood beside him on his first turn (BL-N14, T0 + 6), he made no
-attack at all, and attacked 4 ticks later when the player had stepped away. One melee-style standard attack
-was recorded with the player beside him. **Choice (policy 3):** he licks whenever the player is beside him on
-his turn. **Would settle it:** a few more turns with the player beside him, from a clip or a stream.
-**Teaches** standing beside him, where the simulator hits and the game may not.
+**Mostly settled.** W-S: beside him he licks for up to 40. The packets settle when: his tongue clip is on 160
+of his 161 turns with the player beside him (the other a Rock Throw) and on none of his 338 turns with the
+player two or more tiles away, so he licks whenever the player is beside him on his turn (policy 3). Two
+things stay open. In the one delve 8 recording where the player stood beside him on his first turn (BL-N14,
+T0 + 6) he made no attack at all, and attacked 4 ticks later when the player had stepped away (one melee-style
+standard attack was also recorded with the player beside him). And the tick
+of the hit: in the packets the tongue's hitsplat shows the tick after its clip (160 of 160), and no capture
+has the player's prayer change between the two ticks, so which tick judges the prayer is not known. The
+tongue's accuracy cannot be read from them either: the transcripts are Leagues VI and Grid Master, where
+unprayed standard attacks show zeroes too. **Choice:** the hit lands and is judged on the tick of the clip,
+as the Inferno's melee hits do in this engine, and it never misses, as his projectiles do not. **Would settle it:** a
+normal-mode clip or packet capture of a few tongue hits, one with the prayer switched between the clip's
+tick and the next. **Teaches** the tick to pray on beside him, and no more than that.
 
 ## 3. How a rock picks its debris tiles
 

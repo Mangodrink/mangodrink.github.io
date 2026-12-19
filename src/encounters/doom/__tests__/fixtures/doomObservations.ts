@@ -27,6 +27,14 @@ export const DOOM_OBSERVED = {
   secondRockDelay: 3,
   /** BL: a Rock Throw with no charge to his next turn, 12 ticks in 15 of 18 (open question 1 for the rest). */
   rockThrowTurns: 3,
+  /**
+   * RSP-1168: a double Rock Throw with no charge, his standard attack's clip 12 ticks after it and its projectile
+   * landing 17 after it, two ticks after the second rock's last; BL: that standard attack 12 ticks after 15 of
+   * the 19 such throws away from a shockwave volley.
+   */
+  standardAfterPlainThrowLands: 17,
+  /** W-S: the tongue's most, halved by Protect from Melee. */
+  tongueMaxHit: 40,
   /** RSP-3340: the charge's head bar and clip two ticks after its throw; BL logs it a tick later, 33 of 33. */
   chargeAfterThrow: 2,
   /** RSP-3285, RSP-3340, RSP-1164: the melee charge's bar, 390 cycles, on every delve. */

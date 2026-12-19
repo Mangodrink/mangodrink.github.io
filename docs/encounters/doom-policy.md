@@ -38,8 +38,10 @@ ticks the player is free to move in. [Open question 17.]
 After a standard attack, half his turns are Rock Throws; after a Rock Throw, 9 in 100 (the recorded 44 of
 85 and 4 of 45). A charge's beam or punish between turns does not change which applies. Half of the throws
 that may bring a melee charge do (33 of 58 recorded). The standard attack's style is an even draw of the
-three. Beside him he licks, before any other choice, even on a turn that owes a Rock Throw. [Open questions
-1, 2 and 18.]
+three. Beside him he licks, before any other choice, even on a turn that owes a Rock Throw (the packets:
+160 of his 161 turns with the player beside him). His turns are not held back for a Rock Throw's projectiles:
+with no charge his next attack starts as the first rock's last projectile lands (the recordings, 15 of 19), and
+beside him the tongue can land on a rock projectile's tick (the packets, 3 times). [Open questions 1, 2 and 18.]
 
 ### 4. Debris
 

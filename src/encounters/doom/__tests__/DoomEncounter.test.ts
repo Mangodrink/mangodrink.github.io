@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { doomArrivalTile, doomFloorTiles, doomSpawnTile, tileKey } from '../arena';
 import { DOOM_STARTING_ACID } from '../constants';
 import { buildDoomControls, DOOM_ATTACKS_KEY, DOOM_STARTING_ACID_KEY } from '../controls';
+import type { DoomAttackRecord } from '../DoomEncounter';
 import { doomStartingPools } from '../startingAcid';
 import { attack, equip, DOOM_FIXTURE_ITEMS as ITEM, pray, startDoomRun, walk } from '../trace';
 import { CLEAN, findRun, killDoom, QUIET, restoreArenaAfterEach, SAFE, toT0 } from './doomTestKit';
@@ -253,6 +254,41 @@ describe('the Rock Throw', () => {
     expect(next[next.length - 1]!.engineTick).toBe(throwTick + SEEN.rockThrowTurns * SEEN.attackInterval);
   });
 
+  it("starts his next attack as the first rock's last projectile lands, its orb two ticks clear of the second rock's", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 80 && checked < 3; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      toT0(run);
+      const found = run.stepUntil((row) => row.attacks.some((entry) => entry.name === 'rock'), 40);
+      const thrown = found[found.length - 1]!;
+      if (!thrown.attacks.some((entry) => entry.name === 'rock')) continue;
+      const throwTick = thrown.engineTick;
+      const rows = [
+        thrown,
+        ...run.stepUntil((row) => row.engineTick === throwTick + SEEN.standardAfterPlainThrowLands, 30),
+      ];
+      const log = rows.flatMap((row) => row.attacks);
+      const own = log.filter((entry) => entry.name === 'standard');
+      // A throw with no charge, the player away from him, his next turn a standard attack.
+      if (rows.some((row) => row.charge !== null) || own.length === 0) continue;
+      if (log.some((entry) => entry.name === 'tongue' || (entry.name === 'rock' && entry.launchTick > throwTick)))
+        continue;
+      const projectiles = log
+        .filter((entry) => entry.name === 'rock-projectile')
+        .map((entry) => entry.impactTick - throwTick)
+        .sort((a, b) => a - b);
+      const perRock = SEEN.rockProjectileImpacts;
+      expect(projectiles).toEqual([...perRock, ...perRock.map((tick) => tick + SEEN.secondRockDelay)]);
+      // He attacks while the second rock's projectiles are still in the air (BL: 15 of 19; RSP-1168)...
+      expect(own[0]!.launchTick - throwTick).toBe(perRock[perRock.length - 1]);
+      // ...and his orb lands after the last of them, on a tick of its own.
+      expect(own[0]!.impactTick - throwTick).toBe(SEEN.standardAfterPlainThrowLands);
+      expect(own[0]!.impactTick - throwTick).toBe(projectiles[projectiles.length - 1]! + 2);
+      checked++;
+    }
+    expect(checked).toBe(3);
+  });
+
   it('misses a player who walks out of the marked tiles, and still leaves the rock behind', () => {
     const { run, rows } = findRun({ mechanics: QUIET }, (row) => row.attacks[0]?.name === 'rock', 12);
     const throwTick = rows[rows.length - 1]!.engineTick;
@@ -312,6 +348,114 @@ describe('the melee charge', () => {
     expect(beam.damage.find((entry) => entry.source === 'DoomBeam')?.damage).toBe(SEEN.beamDamage);
     const next = run.stepUntil((row) => row.attacks.some((entry) => entry.name !== 'rock-projectile'), 20);
     expect(next[next.length - 1]!.engineTick).toBe(charge.fireTick + SEEN.attackAfterBeam);
+  });
+});
+
+describe("his own attacks among a Rock Throw's projectiles (J-2025-08-20; BL; RSP)", () => {
+  it('after a punish, whenever it comes, no orb of his lands with a rock projectile of another style', () => {
+    let together = 0;
+    for (let seed = 1; seed <= 10; seed++) {
+      for (let delay = 0; delay <= 5; delay++) {
+        const run = startDoomRun({ seed, mechanics: QUIET });
+        toT0(run);
+        const home = [...run.player.position] as [number, number];
+        const log: DoomAttackRecord[] = [];
+        const stepped = (inputs: Parameters<typeof run.step>[0] = []) => {
+          log.push(...run.step(inputs).attacks);
+        };
+        for (let tick = 0; tick < 60 && run.state().charge?.kind !== 'melee'; tick++) stepped();
+        if (run.state().charge?.kind !== 'melee') continue;
+        for (let wait = 0; wait < delay; wait++) stepped();
+        stepped([equip(ITEM.crystalHalberd), attack()]);
+        for (let tick = 0; tick < 8 && run.state().charge !== null; tick++) stepped();
+        // Back out of his reach, so that his next turn is an orb and not the tongue.
+        stepped([walk(home[0], home[1])]);
+        for (let tick = 0; tick < 22; tick++) stepped();
+        for (const orb of log.filter((entry) => entry.name === 'standard')) {
+          const rocks = log.filter((entry) => entry.name === 'rock-projectile' && entry.impactTick === orb.impactTick);
+          for (const rock of rocks) {
+            expect(orb.style).toBe(rock.style);
+            together++;
+          }
+        }
+      }
+    }
+    // The scenario is common: a quick punish puts his next orb among the projectiles (BL: 2 of 2 the same style).
+    expect(together).toBeGreaterThan(5);
+  });
+});
+
+describe('his turn with the player beside him (W-S; RSP)', () => {
+  /** A tile from his five by five, diagonals included. */
+  const beside = (player: readonly number[], boss: readonly number[]) => {
+    const gap = (value: number, low: number) => (value < low ? low - value : value > low + 4 ? value - (low + 4) : 0);
+    return Math.max(gap(player[0]!, boss[0]!), gap(player[1]!, boss[1]!)) <= 1;
+  };
+  const isTurn = (name: string) => name === 'standard' || name === 'rock' || name === 'tongue';
+
+  it.each([
+    ['unprayed', false, SEEN.tongueMaxHit],
+    ['under Protect from Melee', true, SEEN.tongueMaxHit / 2],
+  ] as const)('is the tongue, landing at once: %s', (_label, prayed, most) => {
+    const hits: number[] = [];
+    for (let seed = 1; seed <= 12; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      const [bx, by] = toT0(run).bossTile!;
+      // The tile beside him nearest the player.
+      let to: [number, number] | null = null;
+      let best = Number.POSITIVE_INFINITY;
+      for (let x = bx - 1; x <= bx + 5; x++) {
+        for (let y = by - 1; y <= by + 5; y++) {
+          if (x >= bx && x <= bx + 4 && y >= by && y <= by + 4) continue;
+          const far = Math.max(Math.abs(x - run.player.position[0]), Math.abs(y - run.player.position[1]));
+          if (far < best) {
+            best = far;
+            to = [x, y];
+          }
+        }
+      }
+      run.step(prayed ? [walk(to![0], to![1]), pray('melee')] : [walk(to![0], to![1])]);
+      const rows = Array.from({ length: 5 * SEEN.attackInterval + SEEN.firstAttackAfterT0 }, () => run.step());
+      const turns = rows.filter((row) => row.attacks.some((entry) => isTurn(entry.name)));
+      expect(turns.length).toBeGreaterThanOrEqual(5);
+      for (const row of turns) {
+        expect(beside(row.playerTile, row.bossTile!)).toBe(true);
+        // RSP: 160 of his 161 turns with the player beside him.
+        expect(row.attacks.filter((entry) => isTurn(entry.name))).toEqual([
+          { name: 'tongue', style: 'melee', launchTick: row.engineTick, impactTick: row.engineTick },
+        ]);
+        const dealt = row.damage.filter((entry) => entry.source === 'DoomOfMokhaiotl');
+        expect(dealt).toHaveLength(1);
+        expect(dealt[0]!.prayedCorrectly).toBe(prayed);
+        hits.push(dealt[0]!.damage);
+      }
+    }
+    expect(Math.max(...hits)).toBeLessThanOrEqual(most);
+    // Not halved twice, and not held under half its most unprayed.
+    expect(Math.max(...hits)).toBeGreaterThan(most / 2);
+  });
+
+  it('is never the tongue with the player two or more tiles away', () => {
+    const seen = { tongue: 0, other: 0 };
+    for (let seed = 1; seed <= 8; seed++) {
+      const run = startDoomRun({ seed, mechanics: QUIET });
+      let last = toT0(run);
+      for (let tick = 0; tick < 150; tick++) {
+        const row = run.step();
+        if (row.phase !== 'normal' || row.bossTile === null || last.bossTile === null) break;
+        const turn = row.attacks.find((entry) => isTurn(entry.name));
+        // A rock can push the player on the tick of his turn: judged where both ends of the tick agree.
+        const was = beside(last.playerTile, last.bossTile);
+        const is = beside(row.playerTile, row.bossTile);
+        if (turn && was === is) {
+          expect(turn.name === 'tongue').toBe(is);
+          seen[turn.name === 'tongue' ? 'tongue' : 'other']++;
+        }
+        last = row;
+      }
+    }
+    // RSP: none of his 338 turns with the player away was the tongue.
+    expect(seen.other).toBeGreaterThan(100);
   });
 });
 
