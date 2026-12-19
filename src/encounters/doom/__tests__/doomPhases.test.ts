@@ -65,17 +65,81 @@ describe('demonic larvae outside the shield', () => {
     expect(run.world.getNpc(larva!.id)?.vitals.hp).toBe(4);
   });
 
-  it('one that reaches his centre heals him and hits the player three times as hard, on the same tick, and adds a Demonic Charge', () => {
+  it('one that steps onto his centre is taken in the tick after: it heals him and hits the player together (RSP; BL)', () => {
     const { run } = withLarva();
-    const hpBefore = run.boss()!.vitals.hp;
-    const rows = run.stepUntil((row) => row.demonicCharge === 1, 80);
-    expect(run.boss()!.vitals.hp).toBe(Math.min(SEEN.hitpoints, hpBefore + 30));
-    expect(rows[rows.length - 1]!.larvae).toEqual([]);
-    // RSP: the player's hit comes with his heal, not after it.
-    expect(rows[rows.length - 1]!.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 3, prayedCorrectly: null });
-    // Each stack makes the next one worse.
-    const next = run.stepUntil((row) => row.demonicCharge === 2, 400);
-    expect(next[next.length - 1]!.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 6, prayedCorrectly: null });
+    // Short of full health, so that the heals show, and over the three quarters that bring his shield up.
+    setDoomHp(run, SEEN.hitpoints - 100);
+    const rows = run.stepUntil((row) => row.demonicCharge > 0, 80);
+    const leak = rows[rows.length - 1]!;
+    expect(leak.larvae).toEqual([]);
+    // RSP: 113 of 113 leaks come the tick after the larva's step onto his centre; BL: one tick recorded there.
+    expect(rows[rows.length - 2]!.larvae.map((larva) => larva.tile)).toEqual([CENTRE]);
+    expect(rows[rows.length - 3]!.larvae.map((larva) => larva.tile)).not.toEqual([CENTRE]);
+    // W-S: a giant's penalties are tripled. With no stacks: 30 healed, 3 dealt, on one tick, and three stacks.
+    expect(leak.bossHp).toBe(SEEN.hitpoints - 100 + 30);
+    expect(leak.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 3, prayedCorrectly: null });
+    expect(leak.demonicCharge).toBe(3);
+  });
+
+  it('a giant counts for three: the stacks are added to three times the base, and it leaves three (RSP; BL)', () => {
+    const { run } = withLarva();
+    setDoomHp(run, SEEN.hitpoints - 100);
+    run.stepUntil((row) => row.demonicCharge === 3, 80);
+    const before = run.boss()!.vitals.hp;
+    const rows = run.stepUntil((row) => row.demonicCharge > 3, 400);
+    const leak = rows[rows.length - 1]!;
+    // RSP: giant leaks of 30, 30, 36 and 38 at 0, 0, 6 and 8 stacks, the counter up by three each time. Not
+    // three times the whole: that would be 39 and 12 here.
+    expect(leak.bossHp).toBe(before + 30 + 3);
+    expect(leak.damage).toContainEqual({ source: 'DoomLarvaLeak', damage: 3 + 3, prayedCorrectly: null });
+    expect(leak.demonicCharge).toBe(6);
+  });
+
+  it('one with a killing hit on its way is not taken in: it stays on his centre and dies there (RSP; BL)', () => {
+    /** A ranged giant brought to its last point, stepped to the tick before it steps onto his centre. */
+    const toLastStep = () => {
+      const { run, rows } = findRun(
+        { mechanics: SAFE },
+        (row) => row.larvae.some((larva) => larva.style === 'range'),
+        160,
+      );
+      const { id, style } = rows[rows.length - 1]!.larvae[0]!;
+      run.step([equip(ITEM.twistedBow)]);
+      run.world.getNpc(id)!.vitals.hp = 1;
+      // It steps every second tick: a tile from his centre on the tick of a step, it is on it two ticks on.
+      let last: DoomTraceRow | null = null;
+      for (let tick = 0; tick < 80; tick++) {
+        const row = run.step();
+        const tile = row.larvae[0]!.tile;
+        if (apart(tile, CENTRE) === 1 && last !== null && apart(last.larvae[0]!.tile, CENTRE) === 2) break;
+        last = row;
+      }
+      run.step();
+      return { run, id, style };
+    };
+
+    // Left alone it leaks the tick after it arrives.
+    const idle = toLastStep();
+    const arrived = idle.run.step();
+    expect(arrived.larvae.map((larva) => larva.tile)).toEqual([CENTRE]);
+    expect(idle.run.step().demonicCharge).toBe(3);
+
+    // Shot on the tick it arrives, it stays while the arrow flies.
+    const shot = toLastStep();
+    expect(shot.style).toBe('range');
+    const first = shot.run.step([attack({ id: shot.id })]);
+    expect(first.larvae.map((larva) => larva.tile)).toEqual([CENTRE]);
+    expect(first.playerShot?.target).toBe(shot.id);
+    const landing = first.playerShot!.impactTick;
+    // RSP: 4 of 4 such larvae were still on his centre when the hit landed, three ticks after arriving.
+    expect(landing).toBeGreaterThan(first.engineTick + 1);
+    const rows = shot.run.stepUntil((row) => row.engineTick === landing + 2, 12);
+    for (const row of rows.filter((entry) => entry.engineTick < landing)) {
+      expect(row.larvae.map((larva) => larva.tile)).toEqual([CENTRE]);
+    }
+    expect(rows.every((row) => row.demonicCharge === 0)).toBe(true);
+    expect(rows.flatMap((row) => row.damage).map((entry) => entry.source)).not.toContain('DoomLarvaLeak');
+    expect(shot.run.world.getNpc(shot.id)?.alive ?? false).toBe(false);
   });
 
   it('takes only its own style: a ranged giant falls to two demonbane arrows, a magic one shrugs them off', () => {
@@ -670,6 +734,105 @@ describe('the demonic shield', () => {
       for (let offset = burrowClip; offset < burrowClip + SEEN.burrowedForm; offset++)
         expect(at(offset).damage, `fired + ${offset}`).toEqual([]);
       expect(acidHits(at(burrowClip + SEEN.burrowedForm))).toBe(1);
+    });
+  });
+
+  describe('a larva reaching him as the shield ends (BL; RSP)', () => {
+    const inGrace = (run: DoomRun, tick: number) => {
+      const grace = Reflect.get(run.encounter, 'grace') as { from: number; until: number } | null;
+      return grace !== null && tick >= grace.from && tick < grace.until;
+    };
+
+    it("stands on his centre through a broken shield's ticks, and is taken in as his burrowed form appears", () => {
+      /** The shield shot down with a larva a step from his centre: what each larva there at the end did. */
+      const held = (seed: number) => {
+        const run = startDoomRun({ seed, mechanics: SAFE });
+        toShield(run);
+        // Demonbane arrows keep his beam from firing.
+        const rows: DoomTraceRow[] = [run.step([attack()])];
+        const own: number[] = [Reflect.get(run.encounter, 'realHp') as number];
+        let armed = false;
+        for (let tick = 0; tick < 120; tick++) {
+          const last = rows[rows.length - 1]!;
+          const row = run.step();
+          rows.push(row);
+          own.push(Reflect.get(run.encounter, 'realHp') as number);
+          if (row.bossForm === 14709) break;
+          const stepping = row.larvae.some((larva) => {
+            const before = last.larvae.find((entry) => entry.id === larva.id);
+            return before !== undefined && apart(larva.tile, CENTRE) === 1 && apart(before.tile, CENTRE) === 2;
+          });
+          // The next arrow breaks it, with that larva arriving around the break.
+          if (!armed && row.phase === 'shield' && stepping) {
+            setDoomHp(run, 2);
+            armed = true;
+          }
+        }
+        const formed = rows[rows.length - 1]!;
+        if (formed.bossForm !== 14709 || !armed) return null;
+        const broke = formed.engineTick - SEEN.burrowedForm;
+        const index = rows.length - 1;
+        const there = rows[index - 1]!.larvae.filter((larva) => apart(larva.tile, CENTRE) === 0);
+        if (there.length !== 1) return null;
+        const { id } = there[0]!;
+        let first = index - 1;
+        while (rows[first - 1]!.larvae.some((larva) => larva.id === id && apart(larva.tile, CENTRE) === 0)) first--;
+        return { run, rows, own, formed, broke, id, arrived: rows[first]!.engineTick, index };
+      };
+      const found = Array.from({ length: 20 }, (_, seed) => held(seed + 1)).filter((entry) => entry !== null);
+      expect(found.length).toBeGreaterThan(0);
+      const stood: number[] = [];
+      for (const { run, rows, own, formed, broke, id, arrived, index } of found) {
+        // BL: three larvae, on his centre from the tick before the break, its own tick and the tick after it,
+        // each standing there until his burrowed form: none was taken in the tick after it arrived.
+        expect(arrived).toBeGreaterThanOrEqual(broke - 1);
+        stood.push(formed.engineTick - arrived);
+        // Gone on the tick of his burrowed form, with its hit on the player on that tick (BL: 3 of 3) and its
+        // heal on his own health (BL: the three heals of 14, 17 and 18 against hits of 5, 8 and 9).
+        const stacks = rows[index - 1]!.demonicCharge;
+        // One for a larva of the shield, three for a giant that dropped before it.
+        const count = formed.demonicCharge - stacks;
+        expect([1, 3]).toContain(count);
+        expect(formed.larvae.map((larva) => larva.id)).not.toContain(id);
+        expect(formed.damage).toContainEqual({
+          source: 'DoomLarvaLeak',
+          damage: count + stacks,
+          prayedCorrectly: null,
+        });
+        expect(formed.bossHp).toBe(own[index - 1]! + 10 * count + stacks);
+        expect(inGrace(run, formed.engineTick)).toBe(false);
+      }
+      // Some stood there for most of the five ticks, where any other larva would have had one.
+      expect(Math.max(...stood)).toBeGreaterThanOrEqual(SEEN.burrowedForm - 1);
+    });
+
+    it('after his beam goes on being taken in as he burrows, and its hit is not spared by the grace', () => {
+      /** The shield left to its beam: the leaks from the burrow clip to the tick before his burrowed form. */
+      const leaks = (seed: number) => {
+        const run = startDoomRun({ seed, mechanics: SAFE });
+        toShield(run);
+        const out: { row: DoomTraceRow; stacks: number; giant: boolean }[] = [];
+        let last: DoomTraceRow | null = null;
+        for (let tick = 0; tick < 40; tick++) {
+          const row = run.step();
+          if (row.bossForm === 14709) break;
+          const leak = row.damage.find((entry) => entry.source === 'DoomLarvaLeak');
+          if (leak && last && inGrace(run, row.engineTick) && row.demonicCharge - last.demonicCharge !== 2) {
+            out.push({ row, stacks: last.demonicCharge, giant: row.demonicCharge - last.demonicCharge === 3 });
+          }
+          last = row;
+        }
+        return out;
+      };
+      const found = Array.from({ length: 40 }, (_, seed) => leaks(seed + 1)).flat();
+      // RSP: after his beam, 7 of 7 ticks with a leak between the burrow clip and his burrowed form hit the player.
+      expect(found.length).toBeGreaterThan(0);
+      for (const { row, stacks, giant } of found) {
+        expect(row.phase).toBe('burrow');
+        expect(row.damage).toEqual([
+          { source: 'DoomLarvaLeak', damage: (giant ? 3 : 1) + stacks, prayedCorrectly: null },
+        ]);
+      }
     });
   });
 

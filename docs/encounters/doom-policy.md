@@ -119,7 +119,9 @@ Zaryte crossbow in its slot and the Book of the Dead in the first free one.
 ### 13. The grace period as he burrows
 
 From the tick he starts to burrow to the tick before his burrowed form appears, nothing of his hurts the
-player: his attacks, acid, larvae and their blasts. What falls due in it is spent.
+player: his attacks, acid and larvae's blasts. What falls due in it is spent. A larva reaching him is not
+among what W-S lists ("exploding larvae, acid blood and the beam cannon") and hits through it: after his beam
+the packets have the player hit by every leak in those ticks (facts spec).
 
 After a break that first tick is the break's own (facts spec). The pool under the player is judged after his
 turn on every tick, so a shield broken during a tick already spares them on it; what fell due before his turn
@@ -141,8 +143,10 @@ Between the shield's end and his burrowed form his health is the shield's (facts
 follows from how the shield ended.
 
 Broken, the shield is gone and no attack starts on him (facts spec). A hit already in the air when it broke
-deals nothing, demonbane or not, and a larva's blast does nothing. No recording has such a hit. A larva that
-reaches his centre in those ticks heals his own health, which the bar shows from his burrowed form.
+deals nothing, demonbane or not, and a larva's blast does nothing. No recording has such a hit. A larva on
+his centre in those ticks waits there and is taken in on the tick of his burrowed form (facts spec). The
+simulator heals him on that tick, with the player's hit, as in every other leak; the recordings read his
+health higher one tick later in one case and two ticks later, with the break's cost, in two. [Open question 36.]
 
 Ended by his beam, the shield stands by its own rules: demonbane takes its health, anything else is resisted
 with the shield's message, and a blast takes its 100. None of it restarts a charge, breaks the shield or costs

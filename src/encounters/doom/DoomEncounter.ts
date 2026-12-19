@@ -41,6 +41,7 @@ import {
   DOOM_BURROWED_NPC_ID,
   DOOM_NPC_ID,
   DOOM_SHIELDED_NPC_ID,
+  type DoomLarvaState,
   type DoomLarvaStyle,
   doomLarvaState,
   isDoomEarthenShield,
@@ -224,6 +225,8 @@ const COMPASS_STEPS: readonly Coordinate[] = [
  * goes the way the player stood at the end of the tick four before it, 66 of 66).
  */
 const DOOM_EYE_BEFORE_DASH_TICKS = 3;
+/** The damage source of a larva reaching him. */
+const DOOM_LEAK_SOURCE = 'DoomLarvaLeak';
 
 /**
  * Where shield-phase larvae come from, as unit steps from his centre: "usually from the south-west,
@@ -1420,7 +1423,7 @@ export class DoomEncounter implements Encounter {
     if (larva && actor.alive) {
       // Its time up, a larva is simply removed: no blast, no heal (`DOOM_LARVA_LIFETIME_TICKS`).
       if (this.larvaSpent(actor, ctx.tick)) ctx.despawnNpc(actor.id);
-      else this.larvaTurn(actor, larva.giant, ctx);
+      else this.larvaTurn(actor, larva, ctx);
     }
     if (isDoomEarthenShield(actor) && this.earthenShield?.id === actor.id) {
       // J-2025-08-06: the shield's centre tile clears the acid in its path.
@@ -1460,7 +1463,12 @@ export class DoomEncounter implements Encounter {
 
   completeNpcBand(ctx: EncounterContext, _mechanics: Partial<MechanicsConfig>): EnvironmentalDamage[] {
     // The hits his turns dealt this tick (the Car Slam, a trample, a larva reaching him), on this tick.
-    const damages: EnvironmentalDamage[] = this.isInGrace(ctx.tick) ? [] : this.bandDamages;
+    // The grace spares the player what W-S lists: "exploding larvae, acid blood and the beam cannon". A larva
+    // reaching him is not among them, and hits through it (RSP: after his beam, 7 of 7 ticks with a leak
+    // between the burrow clip and his burrowed form hit the player).
+    const damages: EnvironmentalDamage[] = this.isInGrace(ctx.tick)
+      ? this.bandDamages.filter((damage) => damage.source === DOOM_LEAK_SOURCE)
+      : this.bandDamages;
     this.bandDamages = [];
     if (this.waveDue) {
       this.waveDue = false;
@@ -2615,28 +2623,42 @@ export class DoomEncounter implements Encounter {
     return larva.spawnTick !== undefined && tick >= larva.spawnTick + DOOM_LARVA_LIFETIME_TICKS;
   }
 
-  /** W-S: a larva reaching his very centre heals him, hits the player, and adds a Demonic Charge. */
-  private larvaTurn(larva: NpcActor, giant: boolean, ctx: EncounterContext): void {
+  /**
+   * W-S: a larva reaching his very centre heals him, hits the player, and adds a Demonic Charge. It is taken in
+   * on its turn after the one that stepped it there: one tick on his centre tile first (RSP: 113 of 113 leaks
+   * the tick after the larva's step onto it; BL: the 19 larvae that leaked were each recorded there for one tick).
+   */
+  private larvaTurn(larva: NpcActor, state: DoomLarvaState, ctx: EncounterContext): void {
     const boss = ctx.world.getNpc(this.bossId);
     if (!boss || this.stage !== 'fight') return;
     const [cx, cy] = this.centreOf(boss);
-    if (larva.position[0] !== cx || larva.position[1] !== cy) return;
-    const factor = giant ? 3 : 1;
-    const heal = (DOOM_LARVA_HEAL + this.demonicCharge) * factor;
-    // RSP: a heal while the shield stands heals the shield. Its health and bar rise by each heal, and his own
-    // health is what it was when his burrowed form appears (38 of 38 shield phases, 13 of them with heals). A
-    // broken shield is gone: the heal is his own, and shows with his own health from his burrowed form.
-    if (this.shieldEnd === 'broken') this.realHp = Math.min(this.config.hitpoints, this.realHp + heal);
-    else {
-      applyNpcHealing(boss, heal, ctx.tickEvents);
-      this.guardShield(boss);
+    if (larva.position[0] !== cx || larva.position[1] !== cy) {
+      delete state.onCentreSince;
+      return;
     }
+    state.onCentreSince ??= ctx.tick;
+    if (ctx.tick === state.onCentreSince) return;
+    // It is not taken in while a hit that will kill it is on its way: it stays on his centre and dies there
+    // (RSP: 4 of 4 larvae shot as they stepped onto it, each still there when the hit landed three ticks on;
+    // BL: 4 of 4). Nor through a broken shield's ticks: it waits there for his burrowed form (BL: 3 of 3, each
+    // gone on the form's own tick with the player hit on it).
+    if (this.killingHitIncoming(larva, ctx) || this.shieldEnd === 'broken') return;
+    // W-S: a giant's penalties are tripled. It counts for three: three times the heal and the hit before the
+    // stacks are added, and three stacks (RSP: 4 of 4 giant leaks: heals of 30, 30, 36 and 38 at 0, 0, 6 and 8
+    // stacks, the counter up by 3 each time; BL: a giant's hit of 5 followed by small ones of 6, 7, 8 and 9).
+    const count = state.giant ? 3 : 1;
+    const heal = DOOM_LARVA_HEAL * count + this.demonicCharge;
+    // RSP: a heal while the shield stands heals the shield. Its health and bar rise by each heal, and his own
+    // health is what it was when his burrowed form appears (38 of 38 shield phases, 13 of them with heals).
+    applyNpcHealing(boss, heal, ctx.tickEvents);
+    this.guardShield(boss);
     // The player is hit on the tick of the heal, with the larva's impact graphic (RSP: 70 of 85 leaks;
-    // dom_missed_orbs old to new, the heal 10 + old and the hit 1 + old, every one).
+    // dom_missed_orbs old to new, the heal 10 + old and the hit 1 + old, every one). The grace period as he
+    // burrows does not spare it (`completeNpcBand`).
     this.bandDamages.push({
-      baseDamage: (DOOM_LARVA_LEAK_DAMAGE + this.demonicCharge) * factor,
+      baseDamage: DOOM_LARVA_LEAK_DAMAGE * count + this.demonicCharge,
       attackType: 'typeless',
-      source: 'DoomLarvaLeak',
+      source: DOOM_LEAK_SOURCE,
     });
     const player = ctx.world.getPlayer();
     if (player)
@@ -2648,7 +2670,7 @@ export class DoomEncounter implements Encounter {
           height: 0,
         },
       ]);
-    this.demonicCharge += 1;
+    this.demonicCharge += count;
     ctx.despawnNpc(larva.id);
   }
 

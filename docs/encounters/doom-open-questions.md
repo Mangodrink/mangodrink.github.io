@@ -326,6 +326,16 @@ No capture has a burn on him, and a thrall's hits cannot be told apart in the pa
 engine has it. **Would settle it:** a capture with a thrall up, or the Scorching bow's special, through a
 shield phase.
 
+## 36. The tick of a heal held through a broken shield
+
+A larva on his centre through a broken shield's five ticks is taken in on the tick of his burrowed form: the
+player is hit on that tick in 3 of 3 recordings. His health reads higher one tick later in one of them and two
+ticks later, together with the break's cost, in the other two. It is not known whether the heal itself is late
+or only the reading, which follows his health overlay. **Choice (policy 15):** the heal lands with the player's
+hit on the tick of his burrowed form. **Would settle it:** a packet capture of a normal-mode shield broken with
+a larva on his centre, for the tick of the heal's hitsplat. **Does not teach:** the amounts are the same, and
+at most two ticks apart.
+
 ## The most valuable missing observation
 
 An **uncut normal-mode clip of delve 8 from a Rock Throw's shatter to the last shockwave**, with true-tile

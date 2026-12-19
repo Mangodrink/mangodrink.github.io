@@ -300,7 +300,10 @@ export const DOOM_LARVA_LIFETIME_TICKS = 30;
  * hit's flight and the tick it explodes on, so the hold outlasts the larva.
  */
 export const DOOM_LARVA_KILL_HOLD_TICKS = 10;
-/** W-S: a larva reaching the centre heals 10 and hits the player for 1, each plus the Demonic Charge stacks; a giant's are tripled. */
+/**
+ * W-S: a larva reaching the centre heals 10 and hits the player for 1, each plus the Demonic Charge stacks. A
+ * giant counts for three: 30 and 3 plus the stacks, and three stacks (RSP: 4 of 4 giant leaks).
+ */
 export const DOOM_LARVA_HEAL = 10;
 export const DOOM_LARVA_LEAK_DAMAGE = 1;
 /** W-S: an exploding larva hits up to 21 in a 3 by 3 (4 by 4 for a giant), or the Doom for 5 to 10 instead. */

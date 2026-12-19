@@ -22,7 +22,7 @@ export interface DoomPublicState {
   /** T0: the tick the Doom appears and can first be targeted. Null once he is gone. */
   readonly bossSpawnTick: number | null;
   readonly killTick: number | null;
-  /** Demonic Charge stacks: one for each larva that reached him. A practice start opens with none. */
+  /** Demonic Charge stacks: one for each larva that reached him, three for a giant. A practice start opens with none. */
   readonly demonicCharge: number;
   /** The demonic shield's health while it is up. */
   readonly shieldHp: number | null;

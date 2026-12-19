@@ -170,7 +170,10 @@ export const ENCOUNTER_CATALOG: readonly EncounterCatalogEntry[] = [
   // the second node attacked, the tick after the first is destroyed. 1 to 9 play back only.
   // 11: the grace period starts on the tick the shield breaks, and acid burns after his turn. 1 to 10 play back
   // only.
-  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 11 },
+  // 12: a larva is taken in the tick after it steps onto his centre, not while a killing hit is on its way to
+  // it, and not through a broken shield's ticks; its hit is not spared by the grace period; and a giant counts
+  // for three, the stacks added to three times the base. 1 to 11 play back only.
+  { kind: DOOM_KIND, variantKinds: [], slug: 'doom', registered: true, replayVersion: 12 },
 ];
 
 const ENTRY_BY_KIND: ReadonlyMap<string, EncounterCatalogEntry> = new Map(

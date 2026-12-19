@@ -35,6 +35,8 @@ export interface DoomLarvaState {
   readonly shieldPhase: boolean;
   /** The first tick it may step: its spawn clip plays until then. */
   readonly moveFromTick: number;
+  /** The tick its turn first found it on the Doom's centre tile, for as long as it stays there. */
+  onCentreSince?: number;
 }
 
 export interface DoomEarthState {
